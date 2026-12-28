@@ -41,4 +41,4 @@ npm run test:e2e   # the interface in a browser
 npm run deploy     # checks, builds, ships, and confirms the new version answers
 ```
 
-`npm run deploy` needs access to the Hetzner server and a clean working tree. The game shares the web server with other sites and costs nothing extra. Its address is one entry in `deployment/Caddyfile` in the [AV_Stuttgart](https://github.com/NicolasMahn/AV_Stuttgart) repository, which owns that server's Caddy.
+`npm run deploy` needs access to the Hetzner server and a clean working tree. The game shares the web server with other sites and costs nothing extra. Its address is one small file in the [devops](https://github.com/NicolasMahn/devops) repository, which owns that server's Caddy.

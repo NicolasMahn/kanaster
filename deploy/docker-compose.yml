@@ -1,6 +1,5 @@
-# One more small container on the web server. The server's only Caddy belongs to the av-stuttgart
-# stack and sends kanaster.nicolas-mahn.de here (deployment/Caddyfile in NicolasMahn/AV_Stuttgart),
-# so this one joins its network and opens no port of its own.
+# One more small container on the web server. The server's Caddy (web-server in NicolasMahn/devops)
+# sends kanaster.nicolas-mahn.de here over the network they share, so this one opens no port.
 name: kanaster
 
 services:
@@ -33,5 +32,4 @@ volumes:
 
 networks:
   edge:
-    name: av-stuttgart_default
     external: true
