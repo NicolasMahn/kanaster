@@ -3,6 +3,7 @@ import type { RoomInvitation } from '../../shared/protocol';
 import { invitationTo, joinTable } from '../api';
 import { rememberedName } from '../memory';
 import { Button } from '../ui/Button';
+import { ConnectionNotice } from '../ui/ConnectionNotice';
 import { CardFan } from './CardFan';
 import styles from './lobby.module.css';
 
@@ -16,25 +17,31 @@ export function Join({ code, onSeated, onHome }: Props) {
   const [name, setName] = useState(rememberedName);
   const [invitation, setInvitation] = useState<RoomInvitation | 'loading' | 'missing'>('loading');
   const [isBusy, setBusy] = useState(false);
+  const [hasFailed, setFailed] = useState(false);
+  const [token] = useState(() => crypto.randomUUID());
 
   useEffect(() => {
-    let isCurrent = true;
-    void invitationTo(code).then((found) => {
-      if (isCurrent) setInvitation(found ?? 'missing');
-    });
-    return () => {
-      isCurrent = false;
-    };
+    const page = new AbortController();
+    invitationTo(code, page.signal).then(
+      (found) => !page.signal.aborted && setInvitation(found ?? 'missing'),
+      () => {},
+    );
+    return () => page.abort();
   }, [code]);
 
-  if (invitation === 'loading') return null;
+  if (invitation === 'loading') return <ConnectionNotice />;
 
   const join = async () => {
     setBusy(true);
-    const seat = await joinTable(code, name.trim());
-    if (seat) return onSeated(seat.token, name.trim());
+    setFailed(false);
+    try {
+      const seat = await joinTable(code, name.trim(), token);
+      if (seat) return onSeated(seat.token, name.trim());
+      setInvitation((await invitationTo(code)) ?? 'missing');
+    } catch {
+      setFailed(true);
+    }
     setBusy(false);
-    setInvitation((await invitationTo(code)) ?? 'missing');
   };
 
   if (invitation === 'missing' || !invitation.canJoin) {
@@ -78,6 +85,11 @@ export function Join({ code, onSeated, onHome }: Props) {
         <Button tone="primary" type="submit" disabled={isBusy || name.trim() === ''}>
           Mitspielen
         </Button>
+        {hasFailed && (
+          <p className={styles.problem} role="alert">
+            Das hat nicht geklappt. Versuch es gleich noch einmal.
+          </p>
+        )}
       </form>
     </main>
   );

@@ -27,7 +27,7 @@ export function Home({ onSeated }: Props) {
 
   const open = async () => {
     setBusy(true);
-    const seat = await openTable(name.trim(), players);
+    const seat = await openTable(name.trim(), players).catch(() => null);
     setBusy(false);
     setFailed(!seat);
     if (seat) onSeated(seat.code, seat.token, name.trim());

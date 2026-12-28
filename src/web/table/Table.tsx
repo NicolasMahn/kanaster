@@ -2,7 +2,7 @@ import { BookOpen, LogOut, Menu } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { blocksPile, type Card } from '../../game/cards';
 import type { Action, PlayerView } from '../../game/types';
-import type { ClientMessage, RoomView, ServerMessage } from '../../shared/protocol';
+import type { PlayerMessage, RoomView, ServerMessage } from '../../shared/protocol';
 import { BotLevelPicker } from '../ui/BotLevelPicker';
 import { Button } from '../ui/Button';
 import { Sheet } from '../ui/Sheet';
@@ -32,7 +32,7 @@ interface Props {
   game: PlayerView;
   refusal: Extract<ServerMessage, { type: 'refused' }>['reason'] | null;
   isWaiting: boolean;
-  send: (message: ClientMessage) => void;
+  send: (message: PlayerMessage) => void;
   onLeave: () => void;
 }
 
@@ -57,7 +57,7 @@ export function Table({ room, game, refusal, isWaiting, send, onLeave }: Props) 
   }, [isTurn]);
 
   const act = (action: Action) => {
-    send({ type: 'play', action });
+    send({ type: 'play', action, at: room.moves });
     setChosen(NOTHING);
   };
   const toggle = (card: Card) =>
@@ -208,7 +208,7 @@ export function Table({ room, game, refusal, isWaiting, send, onLeave }: Props) 
         </Sheet>
       )}
       {game.status.phase === 'over' && (
-        <RoundOver room={room} game={game} send={send} onLeave={onLeave} />
+        <RoundOver room={room} game={game} isWaiting={isWaiting} send={send} onLeave={onLeave} />
       )}
     </main>
   );

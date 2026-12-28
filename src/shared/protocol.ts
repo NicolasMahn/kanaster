@@ -5,11 +5,20 @@ import type { Action, PlayerView, RuleFault } from '../game/types';
 export const ROOM_CODE = /^[BCDFGHJKLMNPQRSTVWXZ]{5}$/;
 
 /** A connection says `hello` first. Everything after that comes from the player it named. */
-export type ClientMessage =
-  | { type: 'hello'; token: string }
+export type ClientMessage = { type: 'hello'; token: string } | { type: 'ping' } | PlayerMessage;
+
+/**
+ * What a player asks for. The server answers each one with `done` or `refused`, in order. Without
+ * an answer it is sent again, so carrying it out twice must do no harm.
+ */
+export type PlayerMessage =
   | { type: 'sit'; seat: Seat }
   | { type: 'start' }
-  | { type: 'play'; action: Action }
+  /**
+   * `at` is the number of moves the player had seen (`RoomView.moves`). The server skips a move
+   * that no longer fits. Pages from before this existed do not send it.
+   */
+  | { type: 'play'; action: Action; at?: number | undefined }
   | { type: 'ready' }
   | { type: 'standIn'; seat: Seat }
   | { type: 'botLevel'; level: BotLevel }
@@ -19,7 +28,10 @@ export type RoomFault =
   'roomFull' | 'seatTaken' | 'gameRunning' | 'gameNotRunning' | 'playerIsHere';
 
 export type ServerMessage =
-  { type: 'room'; room: RoomView } | { type: 'refused'; reason: RuleFault | RoomFault };
+  | { type: 'room'; room: RoomView }
+  | { type: 'done' }
+  | { type: 'refused'; reason: RuleFault | RoomFault }
+  | { type: 'pong' };
 
 export interface SeatView {
   name: string;
@@ -36,6 +48,8 @@ export interface RoomView {
   seat: Seat;
   seats: (SeatView | null)[];
   botLevel: BotLevel;
+  /** Counts every move ever made at this table. */
+  moves: number;
   game: PlayerView | null;
   /** Players who want to go on after a round. */
   ready: Seat[];
@@ -50,3 +64,5 @@ export interface RoomInvitation {
 
 /** The server closes a connection with this code when the table or the player is unknown. */
 export const CLOSE_UNKNOWN = 4404;
+/** And with this one when it cannot read a message. */
+export const CLOSE_NOT_UNDERSTOOD = 1008;

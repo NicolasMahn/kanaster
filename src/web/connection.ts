@@ -1,16 +1,18 @@
 import {
+  CLOSE_NOT_UNDERSTOOD,
   CLOSE_UNKNOWN,
   type ClientMessage,
+  type PlayerMessage,
   type RoomView,
   type ServerMessage,
 } from '../shared/protocol';
 
 export interface ConnectionState {
-  status: 'connecting' | 'open' | 'lost' | 'unknown';
+  status: 'connecting' | 'open' | 'unknown';
   room: RoomView | null;
   /** The server's answer to the last move, if it refused it. */
   refusal: Extract<ServerMessage, { type: 'refused' }>['reason'] | null;
-  /** A move is on its way. */
+  /** The server has not answered everything the player asked for. */
   isWaiting: boolean;
 }
 
@@ -18,8 +20,18 @@ export interface ConnectionState {
 export type Present = (before: RoomView | null, after: RoomView, update: () => void) => void;
 
 const RETRY_MS = [300, 1000, 2000, 4000];
+/** Opening takes several round trips, so it gets more time than an answer. */
+const CONNECT_MS = 10_000;
+const ANSWER_MS = 5000;
+/** After this much silence the page asks whether the server is still there. */
+const QUIET_MS = 8000;
 
-/** Keeps one seat connected to the server and reconnects on its own. */
+/**
+ * Keeps one seat connected to the server and reconnects on its own.
+ *
+ * A phone that loses its signal often holds a connection that looks open but is dead. So silence
+ * counts as a lost connection, and whatever the server has not answered is sent again.
+ */
 export class RoomConnection {
   readonly #url: string;
   readonly #token: string;
@@ -32,8 +44,11 @@ export class RoomConnection {
     isWaiting: false,
   };
   #socket: WebSocket | null = null;
+  /** Oldest first, the order in which the server answers. */
+  readonly #unanswered: PlayerMessage[] = [];
   #retries = 0;
   #retryTimer: number | undefined;
+  #silenceTimer: number | undefined;
 
   constructor(code: string, token: string, present: Present) {
     const { protocol, host } = window.location;
@@ -54,10 +69,13 @@ export class RoomConnection {
 
   readonly current = (): ConnectionState => this.#state;
 
-  readonly send = (message: ClientMessage): void => {
-    if (this.#socket?.readyState !== WebSocket.OPEN) return;
-    this.#socket.send(JSON.stringify(message));
-    if (message.type === 'play') this.#update({ isWaiting: true, refusal: null });
+  /** Without a connection the message waits for the next one. */
+  readonly send = (message: PlayerMessage): void => {
+    this.#unanswered.push(message);
+    this.#update({ isWaiting: true, refusal: null });
+    if (this.#state.status !== 'open') return;
+    this.#transmit(message);
+    this.#expectAnswer(ANSWER_MS);
   };
 
   #open(): void {
@@ -69,54 +87,84 @@ export class RoomConnection {
   #close(): void {
     document.removeEventListener('visibilitychange', this.#onVisible);
     window.removeEventListener('online', this.#reconnect);
-    window.clearTimeout(this.#retryTimer);
     this.#drop();
   }
 
-  /** A phone that slept may hold a dead connection that still looks open. */
   readonly #onVisible = () => {
     if (document.visibilityState === 'visible') this.#reconnect();
   };
 
   readonly #reconnect = () => {
     if (this.#state.status === 'unknown') return;
-    window.clearTimeout(this.#retryTimer);
     this.#drop();
     this.#connect();
   };
 
   #drop(): void {
+    window.clearTimeout(this.#retryTimer);
+    window.clearTimeout(this.#silenceTimer);
     const socket = this.#socket;
     this.#socket = null;
     socket?.close();
   }
 
   #connect(): void {
+    this.#update({ status: 'connecting' });
     const socket = new WebSocket(this.#url);
     this.#socket = socket;
-    socket.onopen = () => socket.send(JSON.stringify({ type: 'hello', token: this.#token }));
+    this.#expectAnswer(CONNECT_MS);
+    socket.onopen = () => {
+      if (this.#socket === socket) this.#transmit({ type: 'hello', token: this.#token });
+    };
     socket.onmessage = ({ data }: MessageEvent<string>) => {
       if (this.#socket === socket) this.#receive(JSON.parse(data) as ServerMessage);
     };
     socket.onclose = ({ code }) => {
       if (this.#socket !== socket) return;
-      this.#socket = null;
-      if (code === CLOSE_UNKNOWN) return this.#update({ status: 'unknown', isWaiting: false });
-      this.#update({ status: 'lost', isWaiting: false });
+      this.#drop();
+      if (code === CLOSE_UNKNOWN) return this.#update({ status: 'unknown' });
+      // The server is newer than this page.
+      if (code === CLOSE_NOT_UNDERSTOOD) return window.location.reload();
+      this.#update({ status: 'connecting' });
       const delay = RETRY_MS[Math.min(this.#retries++, RETRY_MS.length - 1)];
       this.#retryTimer = window.setTimeout(() => this.#connect(), delay);
     };
   }
 
+  #transmit(message: ClientMessage): void {
+    this.#socket?.send(JSON.stringify(message));
+  }
+
   #receive(message: ServerMessage): void {
     this.#retries = 0;
-    if (message.type === 'refused') {
-      this.#update({ refusal: message.reason, isWaiting: false });
-      return;
+    if (message.type === 'room') {
+      const isBack = this.#state.status !== 'open';
+      this.#present(this.#state.room, message.room, () =>
+        this.#update({ status: 'open', room: message.room, refusal: null }),
+      );
+      if (isBack) this.#unanswered.forEach((waiting) => this.#transmit(waiting));
+    } else if (message.type !== 'pong') {
+      this.#unanswered.shift();
+      this.#update({
+        refusal: message.type === 'refused' ? message.reason : null,
+        isWaiting: this.#unanswered.length > 0,
+      });
     }
-    this.#present(this.#state.room, message.room, () =>
-      this.#update({ status: 'open', room: message.room, refusal: null, isWaiting: false }),
-    );
+    this.#keepListening();
+  }
+
+  #keepListening(): void {
+    if (this.#unanswered.length > 0) return this.#expectAnswer(ANSWER_MS);
+    window.clearTimeout(this.#silenceTimer);
+    this.#silenceTimer = window.setTimeout(() => {
+      this.#transmit({ type: 'ping' });
+      this.#expectAnswer(ANSWER_MS);
+    }, QUIET_MS);
+  }
+
+  #expectAnswer(withinMs: number): void {
+    window.clearTimeout(this.#silenceTimer);
+    this.#silenceTimer = window.setTimeout(this.#reconnect, withinMs);
   }
 
   #update(change: Partial<ConnectionState>): void {

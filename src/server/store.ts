@@ -5,7 +5,7 @@ import type { RoomState } from './room';
 /** Raise this when the saved state changes shape. Tables saved in an older shape are dropped. */
 const FORMAT = 1;
 
-const LATER_FIELDS = { botLevel: 'normal' } as const;
+const LATER_FIELDS = { botLevel: 'normal', moves: 0 } as const;
 
 /** Keeps each table in its own small file, so running games survive a restart. */
 export class RoomStore {
@@ -25,7 +25,7 @@ export class RoomStore {
             format: number;
             room: RoomState;
           };
-          // Tables saved before bots had levels go on with the default.
+          // Tables saved before these fields existed go on with the defaults.
           return saved.format === FORMAT ? [{ ...LATER_FIELDS, ...saved.room }] : [];
         } catch {
           return [];

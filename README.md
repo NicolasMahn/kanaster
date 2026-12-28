@@ -30,6 +30,8 @@ ESLint enforces these borders. The browser only ever receives what its player ma
 
 Each table is a small JSON file in `DATA_DIR`, so games survive a restart. Tables nobody used for 14 days are deleted. When the saved shape changes, raise `FORMAT` in `src/server/store.ts`.
 
+Phones lose their signal, often without noticing. So the page (`src/web/connection.ts`) treats silence as a lost connection, reconnects, and sends again whatever the server has not answered. Every move names the state it was made in, so the server never counts one twice. The others see somebody as gone only after five seconds.
+
 ## Working on it
 
 ```sh

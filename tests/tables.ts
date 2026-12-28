@@ -12,7 +12,12 @@ export const TABLES = {
   joker: 'GGGG',
   roundOver: 'HHHH',
   hands: 'JJJJ',
+  lostAnswer: 'KKKK',
+  lostMove: 'LLLL',
+  silence: 'MMMM',
 } as const;
+
+const weakSignal = () => table({ hands: ['K K 4 7 9'], pile: '8' });
 
 const GAMES: Record<keyof typeof TABLES, () => Game> = {
   opening: () => table({ hands: ['K K K 2 4 7 9'], pile: '8' }),
@@ -24,6 +29,9 @@ const GAMES: Record<keyof typeof TABLES, () => Game> = {
       hands: ['4 5 6', '4 5 6', '9 10', '7 9 J Q'],
       melds: [[], ['K K K 2', '8 8 8 8 8 8 8']],
     }),
+  lostAnswer: weakSignal,
+  lostMove: weakSignal,
+  silence: weakSignal,
   roundOver: () => gameUntil(4, 1, (game) => game.round.status.phase === 'over'),
 };
 

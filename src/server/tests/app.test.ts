@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -18,12 +19,17 @@ let directory: string;
 let app: FastifyInstance;
 let address: string;
 
-async function start(botDelayMs = 0) {
+async function start({ botDelayMs = 0, graceMs = 0 } = {}) {
   const webDirectory = join(directory, 'web');
   mkdirSync(webDirectory, { recursive: true });
   writeFileSync(join(webDirectory, 'index.html'), 'the page');
   writeFileSync(join(webDirectory, 'icon.svg'), 'the icon');
-  app = await buildApp({ dataDirectory: join(directory, 'rooms'), webDirectory, botDelayMs });
+  app = await buildApp({
+    dataDirectory: join(directory, 'rooms'),
+    webDirectory,
+    botDelayMs,
+    graceMs,
+  });
   address = await app.listen({ host: '127.0.0.1', port: 0 });
 }
 
@@ -51,6 +57,7 @@ class Client {
   readonly socket: WebSocket;
   room: RoomView | null = null;
   refusals: string[] = [];
+  answers = 0;
   onRoom: (room: RoomView) => void = () => {};
   #waiting: { until: () => boolean; resolve: () => void }[] = [];
 
@@ -60,7 +67,8 @@ class Client {
     this.socket.on('message', (data: Buffer) => {
       const message = JSON.parse(data.toString()) as ServerMessage;
       if (message.type === 'room') this.room = message.room;
-      else this.refusals.push(message.reason);
+      else if (message.type === 'refused') this.refusals.push(message.reason);
+      this.answers += message.type === 'done' ? 1 : 0;
       if (this.room && message.type === 'room') this.onRoom(this.room);
       this.#waiting = this.#waiting.filter(({ until, resolve }) => {
         if (!until()) return true;
@@ -81,12 +89,12 @@ class Client {
 
   /** Lets the bot logic decide, so a test can play whole games over the network. */
   playAlone() {
-    this.onRoom = ({ game, seat, ready }) => {
+    this.onRoom = ({ game, seat, ready, moves }) => {
       if (!game || game.winner !== null) return;
       if (game.status.phase === 'over') {
         if (!ready.includes(seat)) this.send({ type: 'ready' });
       } else if (game.status.turn === seat) {
-        this.send({ type: 'play', action: chooseAction(game, 'normal') });
+        this.send({ type: 'play', action: chooseAction(game, 'normal'), at: moves });
       }
     };
     if (this.room) this.onRoom(this.room);
@@ -214,6 +222,56 @@ test('a late second tap on ready does not count for the next round', async () =>
   assert.deepEqual(anna.room?.ready, []);
 });
 
+test('a move that arrives twice counts once', async () => {
+  const { clients } = await open(3, 'Anna', 'Ben', 'Cleo');
+  clients[first]?.send({ type: 'start' });
+  await Promise.all(clients.map((client) => client.when(({ room }) => room?.game != null)));
+  const player = clients.find(({ room }) => {
+    const status = room?.game?.status;
+    return status?.phase === 'draw' && status.turn === room?.seat;
+  });
+  assert.ok(player?.room?.game);
+  const { moves, game } = player.room;
+  const answers = player.answers;
+  const draw = { type: 'play', action: { type: 'draw' }, at: moves } as const;
+  player.send(draw);
+  player.send(draw);
+  await waitFor(() => player.answers + player.refusals.length === answers + 2);
+  assert.deepEqual(player.refusals, []);
+  assert.equal(player.room.moves, moves + 1);
+  assert.ok((player.room.game?.stock ?? 0) < game.stock);
+});
+
+test('nobody notices a player whose connection comes back at once', async () => {
+  await app.close();
+  await start({ graceMs: 200 });
+  const { code, tokens, clients } = await open(3, 'Anna', 'Ben');
+  const [anna, ben] = clients;
+  assert.ok(anna && ben);
+  const seen: (boolean | undefined)[] = [];
+  anna.onRoom = (room) => seen.push(room.seats[second]?.connected);
+
+  await ben.close();
+  const back = new Client(code, tokens[second] ?? '');
+  await back.when(({ room }) => room !== null);
+  await new Promise((resolve) => setTimeout(resolve, 300));
+  assert.ok(seen.length > 0 && !seen.includes(false));
+
+  await back.close();
+  await anna.when(({ room }) => room?.seats[second]?.connected === false);
+});
+
+test('asking twice for a seat gives the same one', async () => {
+  const { code, clients } = await open(4, 'Anna');
+  const body = { name: 'Ben', token: randomUUID() };
+  for (const attempt of [first, second]) {
+    const answer = await post<{ token: string }>(`/api/rooms/${code}/players`, body);
+    assert.deepEqual(answer, { status: 201, body: { token: body.token } }, `attempt ${attempt}`);
+  }
+  await clients[first]?.when(({ room }) => room?.seats[second]?.name === 'Ben');
+  assert.equal(clients[first]?.room?.seats.filter(Boolean).length, 2);
+});
+
 test('the level of the bots is shared by the table and survives a restart', async () => {
   const { code, tokens, clients } = await open(4, 'Anna', 'Ben');
   clients[first]?.send({ type: 'botLevel', level: 'hard' });
@@ -224,16 +282,19 @@ test('the level of the bots is shared by the table and survives a restart', asyn
   await back.when(({ room }) => room?.botLevel === 'hard');
 });
 
-test('a table saved before bots had levels can still be played', async () => {
+test('a table saved by an older version can still be played', async () => {
   const { code, tokens } = await open(3, 'Anna');
   await app.close();
   const file = join(directory, 'rooms', `${code}.json`);
-  const saved = JSON.parse(readFileSync(file, 'utf8')) as { room: { botLevel?: string } };
+  const saved = JSON.parse(readFileSync(file, 'utf8')) as {
+    room: { botLevel?: string; moves?: number };
+  };
   delete saved.room.botLevel;
+  delete saved.room.moves;
   writeFileSync(file, JSON.stringify(saved));
   await start();
   const back = new Client(code, tokens[first] ?? '');
-  await back.when(({ room }) => room?.botLevel === 'normal');
+  await back.when(({ room }) => room?.botLevel === 'normal' && room.moves === 0);
 });
 
 test('strangers and nonsense are turned away', async () => {

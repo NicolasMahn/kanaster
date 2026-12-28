@@ -1,5 +1,5 @@
 import type { PlayerView } from '../../game/types';
-import type { ClientMessage, RoomView } from '../../shared/protocol';
+import type { PlayerMessage, RoomView } from '../../shared/protocol';
 import { Button } from '../ui/Button';
 import { Sheet } from '../ui/Sheet';
 import { RoundScores, teamName } from './Scores';
@@ -8,11 +8,12 @@ import styles from './sheets.module.css';
 interface Props {
   room: RoomView;
   game: PlayerView;
-  send: (message: ClientMessage) => void;
+  isWaiting: boolean;
+  send: (message: PlayerMessage) => void;
   onLeave: () => void;
 }
 
-export function RoundOver({ room, game, send, onLeave }: Props) {
+export function RoundOver({ room, game, isWaiting, send, onLeave }: Props) {
   const { winner } = game;
   const isReady = room.ready.includes(room.seat);
   const missing = room.seats.flatMap((seat, index) =>
@@ -30,14 +31,18 @@ export function RoundOver({ room, game, send, onLeave }: Props) {
         </p>
         <RoundScores view={game} seats={room.seats} />
         {winner === null ? (
-          <Button tone="primary" disabled={isReady} onClick={() => send({ type: 'ready' })}>
+          <Button
+            tone="primary"
+            disabled={isReady || isWaiting}
+            onClick={() => send({ type: 'ready' })}
+          >
             {isReady
               ? `Warten auf ${new Intl.ListFormat('de').format(missing)} …`
               : 'Nächste Runde'}
           </Button>
         ) : (
           <>
-            <Button tone="primary" onClick={() => send({ type: 'start' })}>
+            <Button tone="primary" disabled={isWaiting} onClick={() => send({ type: 'start' })}>
               Noch ein Spiel
             </Button>
             <Button onClick={onLeave}>Tisch verlassen</Button>

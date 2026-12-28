@@ -1,7 +1,7 @@
 import { Share2 } from 'lucide-react';
 import { useState } from 'react';
 import { TABLES, teamOf } from '../../game/tables';
-import type { ClientMessage, RoomView } from '../../shared/protocol';
+import type { PlayerMessage, RoomView } from '../../shared/protocol';
 import { teamTone } from '../table/presentation';
 import { BotLevelPicker } from '../ui/BotLevelPicker';
 import { Button } from '../ui/Button';
@@ -9,11 +9,12 @@ import styles from './lobby.module.css';
 
 interface Props {
   room: RoomView;
-  send: (message: ClientMessage) => void;
+  isWaiting: boolean;
+  send: (message: PlayerMessage) => void;
   onLeave: () => void;
 }
 
-export function Lobby({ room, send, onLeave }: Props) {
+export function Lobby({ room, isWaiting, send, onLeave }: Props) {
   const [hasCopied, setCopied] = useState(false);
   const empty = room.seats.filter((seat) => !seat).length;
   const { teams } = TABLES[room.players];
@@ -70,7 +71,7 @@ export function Lobby({ room, send, onLeave }: Props) {
           onChange={(level) => send({ type: 'botLevel', level })}
         />
       )}
-      <Button tone="primary" onClick={() => send({ type: 'start' })}>
+      <Button tone="primary" disabled={isWaiting} onClick={() => send({ type: 'start' })}>
         {empty === 0 ? 'Karten geben' : `Mit ${empty} ${empty === 1 ? 'Bot' : 'Bots'} starten`}
       </Button>
       <button type="button" className={styles.back} onClick={onLeave}>

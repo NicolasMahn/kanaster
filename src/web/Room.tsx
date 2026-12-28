@@ -3,7 +3,7 @@ import { RoomConnection } from './connection';
 import { Lobby } from './lobby/Lobby';
 import { animateCards } from './table/animateCards';
 import { Table } from './table/Table';
-import styles from './Room.module.css';
+import { ConnectionNotice } from './ui/ConnectionNotice';
 
 interface Props {
   code: string;
@@ -28,22 +28,22 @@ export function Room({ code, token, onLeave, onUnknown }: Props) {
 
   return (
     <>
-      {status === 'lost' && (
-        <p className={styles.lost} role="status">
-          Verbindung weg, ich versuche es weiter …
-        </p>
+      {(status === 'connecting' || state.isWaiting) && (
+        <ConnectionNotice isConnected={status === 'open'} isWaiting={state.isWaiting} />
       )}
       {room?.game ? (
         <Table
           room={room}
           game={room.game}
           refusal={state.refusal}
-          isWaiting={state.isWaiting || status !== 'open'}
+          isWaiting={state.isWaiting}
           send={connection.send}
           onLeave={leave}
         />
       ) : (
-        room && <Lobby room={room} send={connection.send} onLeave={leave} />
+        room && (
+          <Lobby room={room} isWaiting={state.isWaiting} send={connection.send} onLeave={leave} />
+        )
       )}
     </>
   );

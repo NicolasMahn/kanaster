@@ -1,32 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
-import { BROWSERS, TABLES } from './tables';
-
-const dock = (page: Page) => page.getByRole('region', { name: 'Deine Karten' });
-/** The cards that are not selected. */
-const hand = (page: Page) => dock(page).getByRole('button', { pressed: false });
-const hint = (page: Page) => dock(page).getByRole('status');
-const button = (page: Page, name: string | RegExp) => dock(page).getByRole('button', { name });
-
-/** Sits down at a prepared table, where the player's token is the table's code. */
-async function sitDown(page: Page, name: keyof typeof TABLES) {
-  const browser = test.info().project.name as keyof typeof BROWSERS;
-  const code = BROWSERS[browser] + TABLES[name];
-  await page.addInitScript((key) => localStorage.setItem(`kanaster:table:${key}`, key), code);
-  await page.goto(`/${code}`);
-  await expect(dock(page)).toBeVisible();
-}
-
-/** Cards overlap, so a tap lands on the strip that is visible. */
-async function tap(page: Page, card: RegExp, count = 1) {
-  for (let taken = 0; taken < count; taken++) {
-    await hand(page)
-      .and(page.getByLabel(card))
-      .first()
-      .click({
-        position: { x: 8, y: 20 },
-      });
-  }
-}
+import { expect, test } from '@playwright/test';
+import { button, dock, hand, hint, sitDown, tap } from './pages';
 
 test('friends meet at a table by link and keep their seats after a reload', async ({
   page,

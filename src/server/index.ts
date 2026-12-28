@@ -5,6 +5,7 @@ const app = await buildApp({
   dataDirectory: process.env.DATA_DIR ?? 'data/rooms',
   webDirectory: process.env.WEB_DIR ?? fileURLToPath(new URL('./web', import.meta.url)),
   botDelayMs: Number(process.env.BOT_DELAY_MS ?? 1100),
+  graceMs: Number(process.env.GRACE_MS ?? 5000),
   logger: true,
 });
 

@@ -22,7 +22,12 @@ export const clientMessageSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('hello'), token: z.string().max(64) }),
   z.object({ type: z.literal('sit'), seat: z.number().int().min(0).max(5) }),
   z.object({ type: z.literal('start') }),
-  z.object({ type: z.literal('play'), action: actionSchema }),
+  z.object({
+    type: z.literal('play'),
+    action: actionSchema,
+    at: z.number().int().optional(),
+  }),
+  z.object({ type: z.literal('ping') }),
   z.object({ type: z.literal('ready') }),
   z.object({ type: z.literal('standIn'), seat: z.number().int().min(0).max(5) }),
   z.object({ type: z.literal('botLevel'), level: z.enum(BOT_LEVELS) }),

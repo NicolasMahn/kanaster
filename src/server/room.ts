@@ -6,7 +6,7 @@ import { seatsOf, type PlayerCount, type Seat } from '../game/tables';
 import type { Action, Game } from '../game/types';
 import { viewFor } from '../game/view';
 import type {
-  ClientMessage,
+  PlayerMessage,
   RoomFault,
   RoomInvitation,
   RoomView,
@@ -23,6 +23,8 @@ export interface RoomState {
   players: PlayerCount;
   seats: (Occupant | null)[];
   botLevel: BotLevel;
+  /** Counts every move ever made here, so a repeated message can be told from a new one. */
+  moves: number;
   game: Game | null;
   ready: Seat[];
   updatedAt: string;
@@ -39,6 +41,8 @@ export type Send = (message: ServerMessage) => void;
 
 export interface RoomOptions {
   botDelayMs: number;
+  /** Somebody whose connection drops counts as present for this long. */
+  graceMs: number;
   onChange: (state: RoomState) => void;
   /** The last human left. */
   onEmpty: (code: string) => void;
@@ -54,6 +58,7 @@ export function newRoomState(code: string, players: PlayerCount): RoomState {
     players,
     seats: seatsOf(players).map(() => null),
     botLevel: 'normal',
+    moves: 0,
     game: null,
     ready: [],
     updatedAt: new Date().toISOString(),
@@ -91,10 +96,10 @@ export class Room {
   }
 
   /** Seats a new human and returns the secret token that lets them come back. */
-  join(name: string): string {
+  join(name: string, token: string = randomUUID()): string {
+    if (this.#seatOf(token) !== null) return token;
     const seat = this.#freeSeat();
     if (seat === null) throw new RoomError('roomFull');
-    const token = randomUUID();
     this.#state.seats[seat] = { kind: 'human', name, token, standIn: false };
     this.#changed();
     return token;
@@ -110,16 +115,20 @@ export class Room {
     this.#connections.set(token, (this.#connections.get(token) ?? new Set()).add(send));
     this.#changed();
     return () => {
-      const own = this.#connections.get(token);
-      own?.delete(send);
-      if (own?.size === 0) this.#connections.delete(token);
-      this.#continueIfReady();
-      this.#changed();
+      this.#connections.get(token)?.delete(send);
+      setTimeout(() => this.#missIfGone(token), this.#options.graceMs);
     };
   }
 
+  #missIfGone(token: string): void {
+    if (this.#isClosed || this.#connections.get(token)?.size !== 0) return;
+    this.#connections.delete(token);
+    this.#continueIfReady();
+    this.#changed();
+  }
+
   /** Carries out what a player asked for. Throws a RoomError or RuleError if it is not allowed. */
-  handle(token: string, message: Exclude<ClientMessage, { type: 'hello' }>): void {
+  handle(token: string, message: PlayerMessage): void {
     const seat = this.#seatOf(token);
     if (seat === null) return;
     switch (message.type) {
@@ -130,6 +139,7 @@ export class Room {
         this.#start();
         break;
       case 'play':
+        if (message.at !== undefined && message.at !== this.#state.moves) return;
         this.#play(seat, message.action);
         break;
       case 'ready':
@@ -181,6 +191,7 @@ export class Room {
   #play(seat: Seat, action: Action): void {
     if (!this.#state.game) throw new RoomError('gameNotRunning');
     this.#state.game = play(this.#state.game, seat, action);
+    this.#state.moves += 1;
   }
 
   /** The next round starts once every human who is here wants it. */
@@ -260,12 +271,13 @@ export class Room {
   }
 
   #viewFor(seat: Seat): RoomView {
-    const { code, players, botLevel, game, ready, seats } = this.#state;
+    const { code, players, botLevel, moves, game, ready, seats } = this.#state;
     return {
       code,
       players,
       seat,
       botLevel,
+      moves,
       ready,
       game: game && viewFor(game, seat),
       seats: seats.map(
