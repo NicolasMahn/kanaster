@@ -1,0 +1,37 @@
+# One more small container on the web server. The server's only Caddy belongs to the av-stuttgart
+# stack and sends kanaster.nicolas-mahn.de here (deployment/Caddyfile in NicolasMahn/AV_Stuttgart),
+# so this one joins its network and opens no port of its own.
+name: kanaster
+
+services:
+  kanaster:
+    build: .
+    image: kanaster
+    container_name: kanaster
+    init: true
+    restart: unless-stopped
+    # The other sites on this server must not suffer when something goes wrong here.
+    mem_limit: 256m
+    cpus: 1
+    volumes:
+      # Running games. They survive a deploy.
+      - tables:/data
+    healthcheck:
+      test: ['CMD', 'wget', '-qO-', 'http://127.0.0.1:8000/api/health']
+      interval: 30s
+      start_period: 10s
+      start_interval: 1s
+    logging:
+      driver: json-file
+      options:
+        max-size: 5m
+        max-file: '2'
+    networks: [edge]
+
+volumes:
+  tables:
+
+networks:
+  edge:
+    name: av-stuttgart_default
+    external: true

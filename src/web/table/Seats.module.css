@@ -1,0 +1,82 @@
+.seats {
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+  list-style: none;
+}
+
+.seat {
+  display: grid;
+  flex: 1 1 0;
+  justify-items: center;
+  gap: 3px;
+  min-width: 0;
+  max-width: 110px;
+}
+
+.avatar {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--team);
+  color: var(--ink);
+  font-size: 18px;
+  font-weight: 750;
+  transition: box-shadow 0.2s;
+}
+
+.seat[data-active='true'] .avatar {
+  box-shadow:
+    0 0 0 3px var(--felt),
+    0 0 0 6px var(--text);
+}
+
+.seat[data-away='true'] .avatar {
+  opacity: 0.55;
+}
+
+.count {
+  position: absolute;
+  right: -11px;
+  bottom: -4px;
+  min-width: 21px;
+  padding: 2px 4px;
+  border-radius: 5px;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: var(--shadow-card);
+  font-size: 13px;
+  font-weight: 750;
+  line-height: 1.15;
+  text-align: center;
+  animation: pop 0.25s ease-out;
+}
+
+.name {
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--text-soft);
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.seat[data-active='true'] .name {
+  color: var(--text);
+  font-weight: 650;
+}
+
+@keyframes pop {
+  40% {
+    transform: scale(1.25);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .count {
+    animation: none;
+  }
+}

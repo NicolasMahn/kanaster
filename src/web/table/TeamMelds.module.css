@@ -1,0 +1,171 @@
+.team {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-height: 46px;
+  padding: 4px 8px 4px 0;
+}
+
+.score {
+  min-width: 46px;
+  color: var(--team);
+  font-size: 17px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+
+.team[data-own='true'] {
+  align-content: flex-start;
+  gap: 8px;
+}
+
+.redThrees {
+  display: flex;
+  gap: 2px;
+}
+
+.redThrees > span {
+  display: grid;
+  justify-items: center;
+  padding: 3px 4px;
+  border-radius: 4px;
+  background: var(--paper);
+  color: var(--red);
+  font-size: 13px;
+  font-weight: 750;
+  line-height: 1;
+}
+
+.redThrees svg {
+  font-size: 10px;
+}
+
+.fan {
+  --card: 40px;
+  display: flex;
+  padding-right: 26px;
+  border-radius: 6px;
+}
+
+.fanned {
+  position: relative;
+  width: 14px;
+}
+
+.token {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 42px;
+  border-radius: 5px;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: var(--shadow-card);
+}
+
+.token[data-canasta='true'] {
+  box-shadow:
+    2px 2px 0 -0.5px var(--paper-edge),
+    4px 4px 0 -1px var(--paper-edge),
+    var(--shadow-card);
+}
+
+.team[data-own='true'] .token {
+  width: 42px;
+  height: 58px;
+}
+
+.fan:not(:disabled),
+.token:not(:disabled) {
+  outline: 2.5px solid var(--brass);
+  outline-offset: 3px;
+}
+
+.rank {
+  display: grid;
+  margin-bottom: 12px;
+  font-size: 17px;
+  font-weight: 750;
+  line-height: 1;
+}
+
+.team[data-own='true'] .rank {
+  font-size: 22px;
+}
+
+.size {
+  position: absolute;
+  bottom: 3px;
+  left: 0;
+  right: 0;
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1;
+  text-align: center;
+  opacity: 0.75;
+  animation: arrive 0.3s ease-out;
+}
+
+.wilds {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  display: flex;
+  padding: 2px;
+  border-radius: 6px;
+  background: var(--brass);
+  color: var(--brass-ink);
+  font-size: 8px;
+}
+
+@keyframes arrive {
+  40% {
+    transform: scale(1.5);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .size {
+    animation: none;
+  }
+}
+
+@media (min-width: 760px) and (min-height: 481px) {
+  .team {
+    justify-content: center;
+    gap: 10px;
+  }
+
+  .score {
+    text-align: right;
+  }
+
+  .token {
+    width: 40px;
+    height: 54px;
+  }
+
+  .team[data-own='true'] .token {
+    width: 58px;
+    height: 81px;
+  }
+
+  .fan {
+    --card: 57px;
+    padding-right: 36px;
+  }
+
+  .fanned {
+    width: 21px;
+  }
+
+  .rank {
+    font-size: 21px;
+  }
+
+  .team[data-own='true'] .rank {
+    font-size: 30px;
+  }
+}

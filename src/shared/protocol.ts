@@ -1,0 +1,49 @@
+import type { PlayerCount, Seat } from '../game/tables';
+import type { Action, PlayerView, RuleFault } from '../game/types';
+
+export const ROOM_CODE = /^[BCDFGHJKLMNPQRSTVWXZ]{5}$/;
+
+/** A connection says `hello` first. Everything after that comes from the player it named. */
+export type ClientMessage =
+  | { type: 'hello'; token: string }
+  | { type: 'sit'; seat: Seat }
+  | { type: 'start' }
+  | { type: 'play'; action: Action }
+  | { type: 'ready' }
+  | { type: 'standIn'; seat: Seat }
+  | { type: 'leave' };
+
+export type RoomFault =
+  'roomFull' | 'seatTaken' | 'gameRunning' | 'gameNotRunning' | 'playerIsHere';
+
+export type ServerMessage =
+  { type: 'room'; room: RoomView } | { type: 'refused'; reason: RuleFault | RoomFault };
+
+export interface SeatView {
+  name: string;
+  kind: 'human' | 'bot';
+  /** Bots are always here. */
+  connected: boolean;
+  /** A bot plays for this absent human until they are back. */
+  standIn: boolean;
+}
+
+export interface RoomView {
+  code: string;
+  players: PlayerCount;
+  seat: Seat;
+  seats: (SeatView | null)[];
+  game: PlayerView | null;
+  /** Players who want to go on after a round. */
+  ready: Seat[];
+}
+
+/** What somebody with the link sees before they join. */
+export interface RoomInvitation {
+  players: PlayerCount;
+  names: string[];
+  canJoin: boolean;
+}
+
+/** The server closes a connection with this code when the table or the player is unknown. */
+export const CLOSE_UNKNOWN = 4404;

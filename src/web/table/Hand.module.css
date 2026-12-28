@@ -1,0 +1,61 @@
+.hand {
+  --card: 58px;
+  --row: 54px;
+  container-type: inline-size;
+}
+
+.cards {
+  --step: clamp(29px, calc((100cqw - var(--card)) / var(--gaps) - 0.1px), calc(var(--card) + 5px));
+  /* Inline boxes instead of flex items, because only text can balance its lines. */
+  padding-top: 14px;
+  padding-right: calc(var(--card) - var(--step));
+  padding-bottom: calc(var(--card) * 1.42 - var(--row));
+  font-size: 0;
+  letter-spacing: 0;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.slot {
+  position: relative;
+  display: inline-block;
+  width: var(--step);
+  height: var(--row);
+  text-align: left;
+  vertical-align: top;
+}
+
+.lift,
+.travel {
+  position: relative;
+  display: block;
+  width: var(--card);
+}
+
+.lift {
+  transition: transform 0.12s ease-out;
+}
+
+.slot[aria-pressed='true'] .lift {
+  transform: translateY(-13px);
+}
+
+.slot[aria-pressed='true'] .travel > * {
+  outline: 2.5px solid var(--brass);
+  outline-offset: -1px;
+}
+
+.slot:focus-visible {
+  outline: none;
+}
+
+.slot:focus-visible .travel > * {
+  outline: 3px solid var(--sky);
+}
+
+@media (min-width: 760px) {
+  .hand {
+    --card: 74px;
+    --row: 72px;
+  }
+}
