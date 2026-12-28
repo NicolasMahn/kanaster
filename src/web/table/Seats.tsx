@@ -1,7 +1,9 @@
 import { Bot, WifiOff } from 'lucide-react';
+import type { CSSProperties } from 'react';
 import { TABLES, teamOf } from '../../game/tables';
 import type { PlayerView } from '../../game/types';
 import type { SeatView } from '../../shared/protocol';
+import { CardBack } from './CardFace';
 import { teamTone } from './presentation';
 import styles from './Seats.module.css';
 
@@ -23,7 +25,6 @@ export function Seats({ view, seats }: Props) {
         const isActive = status.phase !== 'over' && status.turn === seat;
         const isBot = occupant.kind === 'bot' || occupant.standIn;
         const isAway = !occupant.connected && !occupant.standIn;
-        const cards = view.handSizes[seat] ?? 0;
         return (
           <li
             key={seat}
@@ -32,22 +33,52 @@ export function Seats({ view, seats }: Props) {
             data-away={isAway}
             style={teamTone(teamOf(players, seat), view.team, teams)}
           >
-            <span className={styles.avatar} data-place={`seat-${seat}`}>
+            <HeldCards
+              count={view.handSizes[seat] ?? 0}
+              widest={players === 6 ? WIDEST_ANGLE_OF_FIVE : WIDEST_ANGLE}
+              place={`seat-${seat}`}
+            />
+            <span className={styles.name}>
               {isAway ? (
-                <WifiOff size={18} aria-label="nicht verbunden" />
-              ) : isBot ? (
-                <Bot size={20} aria-label="Bot" />
+                <WifiOff size={14} aria-label="nicht verbunden" />
               ) : (
-                occupant.name.slice(0, 1).toUpperCase()
+                isBot && <Bot size={14} aria-label="Bot" />
               )}
-              <span key={cards} className={styles.count} aria-label={`${cards} Karten`}>
-                {cards}
-              </span>
+              <span>{occupant.name}</span>
             </span>
-            <span className={styles.name}>{occupant.name}</span>
           </li>
         );
       })}
     </ul>
+  );
+}
+
+const WIDEST_ANGLE = 32;
+/** Five neighbours have less room each. */
+const WIDEST_ANGLE_OF_FIVE = 20;
+/** Keeps two cards apart enough to be told from one. A full fan moves the cards closer together. */
+const ANGLE_PER_CARD = 8;
+
+/** A hand as the others at the table see it: one back for every card, and how many they are. */
+function HeldCards({ count, widest, place }: { count: number; widest: number; place: string }) {
+  const reach = Math.min(widest, (count - 1) * ANGLE_PER_CARD);
+  return (
+    <span className={styles.held} data-place={place}>
+      {Array.from({ length: count }, (_, index) => {
+        const angle = count > 1 ? reach * ((2 * index) / (count - 1) - 1) : 0;
+        return (
+          <span
+            key={index}
+            className={styles.back}
+            style={{ '--angle': `${angle}deg` } as CSSProperties}
+          >
+            <CardBack />
+          </span>
+        );
+      })}
+      <span key={`count-${count}`} className={styles.count} aria-label={`${count} Karten`}>
+        {count}
+      </span>
+    </span>
   );
 }

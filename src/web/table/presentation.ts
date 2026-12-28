@@ -52,6 +52,10 @@ export function cardName(card: Card): string {
   return `${SUIT_NAMES[card.suit]} ${COURT[card.rank]?.name ?? card.rank}`;
 }
 
+export function isRed(card: Card): boolean {
+  return card.suit === 'hearts' || card.suit === 'diamonds';
+}
+
 export function suitTone(suit: Suit): string {
   return suit === 'hearts' || suit === 'diamonds' ? 'var(--red)' : 'var(--ink)';
 }

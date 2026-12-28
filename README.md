@@ -36,7 +36,7 @@ Each table is a small JSON file in `DATA_DIR`, so games survive a restart. Table
 npm install
 npm run dev        # http://127.0.0.1:5180
 npm run check      # types, lint, formatting
-npm test           # rules, 240 whole games, and the server over real connections
+npm test           # rules, 240 whole games, how strong the bots are, and the server over real connections
 npm run test:e2e   # the interface in a browser
 npm run deploy     # checks, builds, ships, and confirms the new version answers
 ```

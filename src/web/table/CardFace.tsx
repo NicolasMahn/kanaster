@@ -3,8 +3,14 @@ import { rankLabel, suitTone } from './presentation';
 import { StarIcon, SuitIcon } from './SuitIcon';
 import styles from './CardFace.module.css';
 
+interface Props {
+  card: Card;
+  /** Leaves the lower half free for something else. */
+  isPlain?: boolean;
+}
+
 /** The front of a card. Its size comes from `--card`, the width set by whoever shows it. */
-export function CardFace({ card }: { card: Card }) {
+export function CardFace({ card, isPlain = false }: Props) {
   return (
     <span
       className={styles.card}
@@ -21,9 +27,11 @@ export function CardFace({ card }: { card: Card }) {
           <StarIcon />
         )}
       </span>
-      <span className={styles.center}>
-        {card.suit ? <SuitIcon suit={card.suit} /> : <StarIcon />}
-      </span>
+      {!isPlain && (
+        <span className={styles.center}>
+          {card.suit ? <SuitIcon suit={card.suit} /> : <StarIcon />}
+        </span>
+      )}
     </span>
   );
 }

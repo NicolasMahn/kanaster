@@ -11,6 +11,7 @@ export const TABLES = {
   blocked: 'FFFF',
   joker: 'GGGG',
   roundOver: 'HHHH',
+  hands: 'JJJJ',
 } as const;
 
 const GAMES: Record<keyof typeof TABLES, () => Game> = {
@@ -18,6 +19,11 @@ const GAMES: Record<keyof typeof TABLES, () => Game> = {
   pile: () => table({ hands: ['8 8 A A A 4 5'], pile: 'Q J 8' }),
   blocked: () => table({ hands: ['Q 2 5 6 7'], pile: '2 9 Q', melds: [['Q Q Q']] }),
   joker: () => table({ hands: ['2 5 6 7'], melds: [['Q Q Q', 'K K K']] }),
+  hands: () =>
+    table({
+      hands: ['4 5 6', '4 5 6', '9 10', '7 9 J Q'],
+      melds: [[], ['K K K 2', '8 8 8 8 8 8 8']],
+    }),
   roundOver: () => gameUntil(4, 1, (game) => game.round.status.phase === 'over'),
 };
 

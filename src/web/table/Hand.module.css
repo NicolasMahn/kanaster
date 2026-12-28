@@ -1,6 +1,6 @@
 .hand {
-  --card: 58px;
-  --row: 54px;
+  --card: var(--hand-card);
+  --row: calc(var(--card) * 0.94);
   container-type: inline-size;
 }
 
@@ -51,11 +51,4 @@
 
 .slot:focus-visible .travel > * {
   outline: 3px solid var(--sky);
-}
-
-@media (min-width: 760px) {
-  .hand {
-    --card: 74px;
-    --row: 72px;
-  }
 }

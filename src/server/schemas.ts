@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { MELD_RANKS } from '../game/cards';
+import { BOT_LEVELS } from '../game/levels';
 import type { Action } from '../game/types';
 import type { ClientMessage } from '../shared/protocol';
 
@@ -24,5 +25,6 @@ export const clientMessageSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('play'), action: actionSchema }),
   z.object({ type: z.literal('ready') }),
   z.object({ type: z.literal('standIn'), seat: z.number().int().min(0).max(5) }),
+  z.object({ type: z.literal('botLevel'), level: z.enum(BOT_LEVELS) }),
   z.object({ type: z.literal('leave') }),
 ]) satisfies z.ZodType<ClientMessage>;

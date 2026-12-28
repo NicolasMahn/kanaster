@@ -1,21 +1,68 @@
 import { isBlackThree, isWild, pointsOf, type Card } from './cards';
 import { layingFault, type Position } from './legality';
+import type { BotLevel } from './levels';
 import { canastaOf, CANASTA_SIZE, isMeldRank, MAX_WILDS, type Meld } from './melds';
 import { arrange, suggestOpening, suggestTake, type Take } from './suggest';
 import { teamOf } from './tables';
 import { ownPosition, type Action, type MeldMove, type PlayerView } from './types';
 
-/** Picks a bot's next move from what a human in its seat would see. */
-export function chooseAction(view: PlayerView): Action {
-  if (view.status.phase === 'draw') return chooseDraw(view);
-  const melds = chooseMelds(view);
-  if (melds.length > 0) return { type: 'lay', melds: melds.map(toMove) };
-  return { type: 'discard', card: chooseDiscard(view).id };
+/** What sets the levels apart. They all see the same and play by the same rules. */
+interface Habits {
+  /** A pile with fewer cards is left alone, and each wild card it costs must bring in this many. */
+  smallestPile: number;
+  cardsPerWild: number;
+  /** What a second card of a rank is worth in the hand. Pairs take the pile. */
+  pairValue: number;
+  /** The danger of a discard per card in the pile: of a rank the opponents collect, or another. */
+  riskOfWanted: number;
+  riskOfOther: number;
+  /** Below zero, black threes go first, to block the pile as early as possible. */
+  blackThreeValue: number;
 }
 
-function chooseDraw(view: PlayerView): Action {
+/**
+ * Found by letting variants play thousands of games against each other. Counting cards, sparing
+ * jokers for pure canastas, holding cards back and waiting to go out did not win more often.
+ */
+const HABITS: Record<BotLevel, Habits> = {
+  easy: {
+    smallestPile: 4,
+    cardsPerWild: 8,
+    pairValue: 0,
+    riskOfWanted: 0,
+    riskOfOther: 0,
+    blackThreeValue: 5,
+  },
+  normal: {
+    smallestPile: 3,
+    cardsPerWild: 3,
+    pairValue: 4,
+    riskOfWanted: 0,
+    riskOfOther: 0,
+    blackThreeValue: 5,
+  },
+  hard: {
+    smallestPile: 1,
+    cardsPerWild: 3,
+    pairValue: 12,
+    riskOfWanted: 8,
+    riskOfOther: 2,
+    blackThreeValue: -10,
+  },
+};
+
+/** Picks a bot's next move from what a human in its seat would see. */
+export function chooseAction(view: PlayerView, level: BotLevel): Action {
+  const habits = HABITS[level];
+  if (view.status.phase === 'draw') return chooseDraw(view, habits);
+  const melds = chooseMelds(view);
+  if (melds.length > 0) return { type: 'lay', melds: melds.map(toMove) };
+  return { type: 'discard', card: chooseDiscard(view, habits).id };
+}
+
+function chooseDraw(view: PlayerView, habits: Habits): Action {
   const take = suggestTake(ownPosition(view), view.pile);
-  if (take && (view.stock === 0 || isWorthTaking(take, view.pile.size))) {
+  if (take && (view.stock === 0 || isWorthTaking(take, view.pile.size, habits))) {
     return {
       type: 'takePile',
       use: take.use.map((card) => card.id),
@@ -25,10 +72,9 @@ function chooseDraw(view: PlayerView): Action {
   return view.stock > 0 ? { type: 'draw' } : { type: 'endRound' };
 }
 
-/** A wild card spent on the pile should bring in about three cards. */
-function isWorthTaking(take: Take, pileSize: number): boolean {
+function isWorthTaking(take: Take, pileSize: number, habits: Habits): boolean {
   const wilds = [...take.use, ...take.extra.flatMap((meld) => meld.cards)].filter(isWild).length;
-  return pileSize > wilds * 3;
+  return pileSize >= habits.smallestPile && pileSize > wilds * habits.cardsPerWild;
 }
 
 function chooseMelds(view: PlayerView): Meld[] {
@@ -93,8 +139,9 @@ function isUrgent(view: PlayerView): boolean {
   return opponentIsClose || view.stock <= view.players * 2;
 }
 
-function chooseDiscard(view: PlayerView): Card {
-  const cost = (card: Card) => valueToKeep(card, view.hand) + riskOfGiving(card, view);
+function chooseDiscard(view: PlayerView, habits: Habits): Card {
+  const cost = (card: Card) =>
+    valueToKeep(card, view.hand, habits) + riskOfGiving(card, view, habits);
   const [cheapest] = view.hand.toSorted(
     (a, b) => cost(a) - cost(b) || pointsOf([b]) - pointsOf([a]),
   );
@@ -102,19 +149,20 @@ function chooseDiscard(view: PlayerView): Card {
   return cheapest;
 }
 
-function valueToKeep(card: Card, hand: readonly Card[]): number {
+function valueToKeep(card: Card, hand: readonly Card[], habits: Habits): number {
   if (isWild(card)) return card.rank === 'joker' ? 90 : 60;
-  if (isBlackThree(card)) return 5;
-  return (hand.filter((other) => other.rank === card.rank).length - 1) * 12;
+  if (isBlackThree(card)) return habits.blackThreeValue;
+  return (hand.filter((other) => other.rank === card.rank).length - 1) * habits.pairValue;
 }
 
-function riskOfGiving(card: Card, view: PlayerView): number {
-  if (!isMeldRank(card.rank)) return 0;
+function riskOfGiving(card: Card, view: PlayerView, habits: Habits): number {
+  const { riskOfWanted, riskOfOther } = habits;
+  if (!isMeldRank(card.rank) || riskOfWanted === 0) return 0;
   const wanted = view.teams.some(
     ({ melds }, team) => team !== view.team && melds.some((meld) => meld.kind === card.rank),
   );
   if (view.pile.blocker) return view.pile.size;
-  return view.pile.size * (wanted ? 8 : 2);
+  return view.pile.size * (wanted ? riskOfWanted : riskOfOther);
 }
 
 function toMove({ kind, cards }: Meld): MeldMove {

@@ -1,23 +1,35 @@
 .team {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  min-height: 46px;
-  padding: 4px 8px 4px 0;
-}
-
-.score {
-  min-width: 46px;
-  color: var(--team);
-  font-size: 17px;
-  font-weight: 750;
-  font-variant-numeric: tabular-nums;
+  --card: var(--laid-card);
+  --step: calc(var(--card) * 0.36);
+  display: grid;
+  gap: 5px;
 }
 
 .team[data-own='true'] {
-  align-content: flex-start;
+  --card: var(--own-card);
+}
+
+.owner {
+  display: flex;
+  align-items: center;
   gap: 8px;
+  min-height: 22px;
+  color: var(--team);
+  font-size: 14px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+.name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nothing {
+  color: var(--text-soft);
+  font-weight: 450;
 }
 
 .redThrees {
@@ -26,98 +38,84 @@
 }
 
 .redThrees > span {
-  display: grid;
-  justify-items: center;
-  padding: 3px 4px;
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  padding: 2px 4px;
   border-radius: 4px;
   background: var(--paper);
   color: var(--red);
   font-size: 13px;
-  font-weight: 750;
-  line-height: 1;
+  line-height: 1.1;
 }
 
 .redThrees svg {
   font-size: 10px;
 }
 
-.fan {
-  --card: 40px;
+.melds {
   display: flex;
-  padding-right: 26px;
-  border-radius: 6px;
+  flex-wrap: wrap;
+  gap: 10px 11px;
+  padding: 4px 6px 5px 0;
+}
+
+.fan,
+.canasta {
+  position: relative;
+  border-radius: 5px;
+}
+
+.fan {
+  display: flex;
+  padding-right: calc(var(--card) - var(--step));
 }
 
 .fanned {
   position: relative;
-  width: 14px;
+  width: var(--step);
 }
 
-.token {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 42px;
-  border-radius: 5px;
-  background: var(--paper);
-  color: var(--ink);
-  box-shadow: var(--shadow-card);
-}
-
-.token[data-canasta='true'] {
+/* The cards underneath, so a closed pile looks thicker than a single card. */
+.canasta {
+  margin-right: 4px;
+  border-radius: calc(var(--card) * 0.11);
   box-shadow:
-    2px 2px 0 -0.5px var(--paper-edge),
-    4px 4px 0 -1px var(--paper-edge),
-    var(--shadow-card);
+    2px 2px 0 var(--paper-edge),
+    4px 4px 0 var(--paper);
 }
 
-.team[data-own='true'] .token {
-  width: 42px;
-  height: 58px;
+.bonus {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 2px 0;
+  border-radius: 0 0 calc(var(--card) * 0.11) calc(var(--card) * 0.11);
+  font-size: calc(var(--card) * 0.34);
+  font-weight: 800;
+  line-height: 1.15;
+  text-align: center;
 }
 
 .fan:not(:disabled),
-.token:not(:disabled) {
+.canasta:not(:disabled) {
   outline: 2.5px solid var(--brass);
   outline-offset: 3px;
 }
 
-.rank {
-  display: grid;
-  margin-bottom: 12px;
-  font-size: 17px;
-  font-weight: 750;
-  line-height: 1;
-}
-
-.team[data-own='true'] .rank {
-  font-size: 22px;
-}
-
 .size {
   position: absolute;
-  bottom: 3px;
-  left: 0;
-  right: 0;
+  top: -6px;
+  right: -6px;
+  min-width: 18px;
+  padding: 1px 4px;
+  border-radius: 7px;
+  background: var(--felt-deep);
+  color: var(--text);
   font-size: 12px;
-  font-weight: 650;
-  line-height: 1;
+  font-weight: 750;
+  line-height: 1.25;
   text-align: center;
-  opacity: 0.75;
   animation: arrive 0.3s ease-out;
-}
-
-.wilds {
-  position: absolute;
-  top: -4px;
-  right: -4px;
-  display: flex;
-  padding: 2px;
-  border-radius: 6px;
-  background: var(--brass);
-  color: var(--brass-ink);
-  font-size: 8px;
 }
 
 @keyframes arrive {
@@ -126,46 +124,27 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
+@media (min-width: 760px) and (min-height: 481px) {
+  .team {
+    gap: 8px;
+  }
+
+  .owner,
+  .melds {
+    justify-content: center;
+  }
+
+  .owner {
+    font-size: 16px;
+  }
+
   .size {
-    animation: none;
+    font-size: 14px;
   }
 }
 
-@media (min-width: 760px) and (min-height: 481px) {
-  .team {
-    justify-content: center;
-    gap: 10px;
-  }
-
-  .score {
-    text-align: right;
-  }
-
-  .token {
-    width: 40px;
-    height: 54px;
-  }
-
-  .team[data-own='true'] .token {
-    width: 58px;
-    height: 81px;
-  }
-
-  .fan {
-    --card: 57px;
-    padding-right: 36px;
-  }
-
-  .fanned {
-    width: 21px;
-  }
-
-  .rank {
-    font-size: 21px;
-  }
-
-  .team[data-own='true'] .rank {
-    font-size: 30px;
+@media (prefers-reduced-motion: reduce) {
+  .size {
+    animation: none;
   }
 }

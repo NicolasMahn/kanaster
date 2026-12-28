@@ -1,8 +1,40 @@
+/* All card sizes live here, because they have to fit on the screen together. */
 .table {
+  --hand-card: 58px;
+  --pile-card: 70px;
+  --own-card: 42px;
+  --laid-card: 36px;
+
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
   --gutter: max(12px, calc((100% - 1000px) / 2));
   height: 100dvh;
+}
+
+.table[data-crowded='true'] {
+  --pile-card: 58px;
+  --own-card: 36px;
+  --laid-card: 31px;
+}
+
+@media (max-height: 700px) {
+  .table,
+  .table[data-crowded='true'] {
+    --hand-card: 52px;
+    --pile-card: 54px;
+    --own-card: 35px;
+    --laid-card: 30px;
+  }
+}
+
+@media (min-width: 760px) and (min-height: 481px) {
+  .table,
+  .table[data-crowded='true'] {
+    --hand-card: 74px;
+    --pile-card: 92px;
+    --own-card: 58px;
+    --laid-card: 50px;
+  }
 }
 
 .top {
@@ -14,13 +46,9 @@
 }
 
 .menu {
-  display: flex;
-}
-
-.menu button {
   display: grid;
   place-items: center;
-  width: 38px;
+  width: 44px;
   height: 44px;
   color: var(--text-soft);
 }
@@ -34,8 +62,16 @@
   overflow: hidden auto;
 }
 
+/* The pile and the own melds stay in reach. If anything has to scroll, it is this. */
 .others {
   display: grid;
+  gap: 6px;
+  min-height: 84px;
+  overflow-y: auto;
+}
+
+.felt > :not(.others) {
+  flex: none;
 }
 
 .dock {
@@ -84,10 +120,10 @@
   margin: 12px auto 0;
 }
 
-.leave {
+.sheet {
   display: grid;
-  gap: 18px;
-  padding-top: 4px;
+  gap: 12px;
+  padding-top: 24px;
 }
 
 @media (min-width: 760px) {

@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { TABLES, teamOf } from '../../game/tables';
 import type { ClientMessage, RoomView } from '../../shared/protocol';
 import { teamTone } from '../table/presentation';
+import { BotLevelPicker } from '../ui/BotLevelPicker';
 import { Button } from '../ui/Button';
 import styles from './lobby.module.css';
 
@@ -63,6 +64,12 @@ export function Lobby({ room, send, onLeave }: Props) {
         ))}
       </ul>
 
+      {empty > 0 && (
+        <BotLevelPicker
+          level={room.botLevel}
+          onChange={(level) => send({ type: 'botLevel', level })}
+        />
+      )}
       <Button tone="primary" onClick={() => send({ type: 'start' })}>
         {empty === 0 ? 'Karten geben' : `Mit ${empty} ${empty === 1 ? 'Bot' : 'Bots'} starten`}
       </Button>

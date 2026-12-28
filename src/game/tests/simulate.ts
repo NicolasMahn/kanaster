@@ -3,6 +3,7 @@ import { chooseAction } from '../bot';
 import { createCards } from '../cards';
 import { play, RuleError, scoresOf, startGame, startNextRound, winnerOf } from '../engine';
 import { meldFault } from '../melds';
+import { BOT_LEVELS, type BotLevel } from '../levels';
 import { arrange, suggestTake } from '../suggest';
 import { TABLES, WINNING_SCORE, type PlayerCount, type Seat } from '../tables';
 import { ownPosition, type Action, type Game } from '../types';
@@ -34,10 +35,40 @@ function assertSound(game: Game, context: string) {
   }
 }
 
+/** Every level sits at the table, so all of them have to stay within the rules. */
+function levelOf(seat: Seat): BotLevel {
+  return BOT_LEVELS[seat % BOT_LEVELS.length] ?? 'normal';
+}
+
+/**
+ * How often one level beats the other, as a share of all games. Each deal is played twice with the
+ * sides swapped, so good cards do not decide it.
+ */
+export function winShare(level: BotLevel, against: BotLevel, deals: number): number {
+  let won = 0;
+  for (let seed = 1; seed <= deals; seed++) {
+    for (const side of [0, 1]) {
+      const random = seeded(seed * 7919);
+      let game = startGame(4, random);
+      while (winnerOf(game) === null) {
+        const { status } = game.round;
+        if (status.phase === 'over') {
+          game = startNextRound(game, random);
+        } else {
+          const player = status.turn % 2 === side ? level : against;
+          game = play(game, status.turn, chooseAction(viewFor(game, status.turn), player));
+        }
+      }
+      if (winnerOf(game) === side) won += 1;
+    }
+  }
+  return won / (deals * 2);
+}
+
 /** Plays whole games between bots and checks the table after every single move. */
 export function simulateGames(players: PlayerCount): void {
   const { rounds, wentOut } = playGames(players, (game, seat) =>
-    play(game, seat, chooseAction(viewFor(game, seat))),
+    play(game, seat, chooseAction(viewFor(game, seat), levelOf(seat))),
   );
   assert.ok(wentOut > rounds / 2, `only ${wentOut} of ${rounds} rounds ended by going out`);
 }
@@ -49,7 +80,7 @@ export function simulateGames(players: PlayerCount): void {
 export function simulateClumsyGames(players: PlayerCount): void {
   playGames(players, (game, seat, random) =>
     seat % 2 === 0
-      ? play(game, seat, chooseAction(viewFor(game, seat)))
+      ? play(game, seat, chooseAction(viewFor(game, seat), levelOf(seat)))
       : playClumsily(game, seat, random),
   );
 }

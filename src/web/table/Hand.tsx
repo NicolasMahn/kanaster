@@ -13,7 +13,7 @@ interface Props {
 /** The hand spreads out while there is room and wraps into rows when there is not. */
 export function Hand({ hand, selected, onToggle }: Props) {
   return (
-    <div className={styles.hand}>
+    <div className={styles.hand} data-hand>
       <div
         className={styles.cards}
         style={{ '--gaps': Math.max(hand.length - 1, 1) } as CSSProperties}

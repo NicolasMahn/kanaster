@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, test } from 'node:test';
@@ -86,7 +86,7 @@ class Client {
       if (game.status.phase === 'over') {
         if (!ready.includes(seat)) this.send({ type: 'ready' });
       } else if (game.status.turn === seat) {
-        this.send({ type: 'play', action: chooseAction(game) });
+        this.send({ type: 'play', action: chooseAction(game, 'normal') });
       }
     };
     if (this.room) this.onRoom(this.room);
@@ -212,6 +212,28 @@ test('a late second tap on ready does not count for the next round', async () =>
   anna.send({ type: 'play', action: { type: 'endRound' } });
   await waitFor(() => anna.refusals.length > 0);
   assert.deepEqual(anna.room?.ready, []);
+});
+
+test('the level of the bots is shared by the table and survives a restart', async () => {
+  const { code, tokens, clients } = await open(4, 'Anna', 'Ben');
+  clients[first]?.send({ type: 'botLevel', level: 'hard' });
+  await clients[second]?.when(({ room }) => room?.botLevel === 'hard');
+  await app.close();
+  await start();
+  const back = new Client(code, tokens[first] ?? '');
+  await back.when(({ room }) => room?.botLevel === 'hard');
+});
+
+test('a table saved before bots had levels can still be played', async () => {
+  const { code, tokens } = await open(3, 'Anna');
+  await app.close();
+  const file = join(directory, 'rooms', `${code}.json`);
+  const saved = JSON.parse(readFileSync(file, 'utf8')) as { room: { botLevel?: string } };
+  delete saved.room.botLevel;
+  writeFileSync(file, JSON.stringify(saved));
+  await start();
+  const back = new Client(code, tokens[first] ?? '');
+  await back.when(({ room }) => room?.botLevel === 'normal');
 });
 
 test('strangers and nonsense are turned away', async () => {

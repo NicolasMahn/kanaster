@@ -1,6 +1,7 @@
 import { randomInt, randomUUID } from 'node:crypto';
 import { chooseAction } from '../game/bot';
 import { play, startGame, startNextRound, winnerOf } from '../game/engine';
+import type { BotLevel } from '../game/levels';
 import { seatsOf, type PlayerCount, type Seat } from '../game/tables';
 import type { Action, Game } from '../game/types';
 import { viewFor } from '../game/view';
@@ -21,6 +22,7 @@ export interface RoomState {
   code: string;
   players: PlayerCount;
   seats: (Occupant | null)[];
+  botLevel: BotLevel;
   game: Game | null;
   ready: Seat[];
   updatedAt: string;
@@ -51,6 +53,7 @@ export function newRoomState(code: string, players: PlayerCount): RoomState {
     code,
     players,
     seats: seatsOf(players).map(() => null),
+    botLevel: 'normal',
     game: null,
     ready: [],
     updatedAt: new Date().toISOString(),
@@ -137,6 +140,9 @@ export class Room {
         break;
       case 'standIn':
         this.#standIn(message.seat);
+        break;
+      case 'botLevel':
+        this.#state.botLevel = message.level;
         break;
       case 'leave':
         this.#leave(seat, token);
@@ -254,11 +260,12 @@ export class Room {
   }
 
   #viewFor(seat: Seat): RoomView {
-    const { code, players, game, ready, seats } = this.#state;
+    const { code, players, botLevel, game, ready, seats } = this.#state;
     return {
       code,
       players,
       seat,
+      botLevel,
       ready,
       game: game && viewFor(game, seat),
       seats: seats.map(
@@ -290,7 +297,7 @@ export class Room {
   #moveBot(): void {
     const seat = this.#botToMove();
     if (seat === null || !this.#state.game || !this.isWatched) return;
-    this.#play(seat, chooseAction(viewFor(this.#state.game, seat)));
+    this.#play(seat, chooseAction(viewFor(this.#state.game, seat), this.#state.botLevel));
     this.#changed();
   }
 

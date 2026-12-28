@@ -1,3 +1,4 @@
+import type { BotLevel } from '../game/levels';
 import type { PlayerCount, Seat } from '../game/tables';
 import type { Action, PlayerView, RuleFault } from '../game/types';
 
@@ -11,6 +12,7 @@ export type ClientMessage =
   | { type: 'play'; action: Action }
   | { type: 'ready' }
   | { type: 'standIn'; seat: Seat }
+  | { type: 'botLevel'; level: BotLevel }
   | { type: 'leave' };
 
 export type RoomFault =
@@ -33,6 +35,7 @@ export interface RoomView {
   players: PlayerCount;
   seat: Seat;
   seats: (SeatView | null)[];
+  botLevel: BotLevel;
   game: PlayerView | null;
   /** Players who want to go on after a round. */
   ready: Seat[];

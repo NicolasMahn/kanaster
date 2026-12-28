@@ -50,6 +50,8 @@ test('friends meet at a table by link and keep their seats after a reload', asyn
   await friend.getByRole('button', { name: 'Hier sitzen' }).first().click();
   await expect(friend.getByText('Ben (du)')).toBeVisible();
 
+  await friend.getByRole('radio', { name: 'Schwer' }).click();
+  await expect(page.getByRole('radio', { name: 'Schwer' })).toBeChecked();
   await page.getByRole('button', { name: 'Mit 2 Bots starten' }).click();
   for (const player of [page, friend]) {
     await expect(dock(player)).toBeVisible();
@@ -92,6 +94,19 @@ test('one tap on the pile shows what it costs, the second takes it', async ({ pa
   await expect(page.getByLabel('3 mal 8')).toBeVisible();
   await expect(page.getByLabel('3 mal Ass')).toBeVisible();
   await expect(hand(page).and(page.getByLabel(/Dame$/))).toBeVisible();
+});
+
+test('everybody sees how many cards the others hold and what each team has laid', async ({
+  page,
+}) => {
+  await sitDown(page, 'hands');
+  const held = page.getByRole('listitem').filter({ hasText: 'Otto' });
+  await expect(held.getByLabel('4 Karten')).toBeVisible();
+  const theirs = page.getByRole('region', { name: 'Ausgelegt von Erna & Otto' });
+  await expect(theirs.getByLabel('4 mal König, davon 1 Joker')).toBeVisible();
+  await expect(theirs.getByLabel('7 mal 8, reiner Kanaster')).toContainText('500');
+  const ours = page.getByRole('region', { name: 'Ausgelegt von Nicolas & Ben' });
+  await expect(ours.getByText('noch nichts ausgelegt')).toBeVisible();
 });
 
 test('a blocked pile cannot be taken with a joker', async ({ page }) => {

@@ -1,8 +1,9 @@
-import { BookOpen, LogOut, Table2 } from 'lucide-react';
+import { BookOpen, LogOut, Menu } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { blocksPile, type Card } from '../../game/cards';
 import type { Action, PlayerView } from '../../game/types';
 import type { ClientMessage, RoomView, ServerMessage } from '../../shared/protocol';
+import { BotLevelPicker } from '../ui/BotLevelPicker';
 import { Button } from '../ui/Button';
 import { Sheet } from '../ui/Sheet';
 import { Center } from './Center';
@@ -11,7 +12,7 @@ import { Hand } from './Hand';
 import { meldLabel } from './presentation';
 import { RoundOver } from './RoundOver';
 import { Rules } from './Rules';
-import { GameScores } from './Scores';
+import { GameScores, teamName } from './Scores';
 import { Seats } from './Seats';
 import styles from './Table.module.css';
 import { TeamMelds } from './TeamMelds';
@@ -36,10 +37,12 @@ interface Props {
 }
 
 const NOTHING: ReadonlySet<number> = new Set();
+/** With more melds than this on the table, a phone needs smaller cards. */
+const CROWDED_MELDS = 12;
 
 export function Table({ room, game, refusal, isWaiting, send, onLeave }: Props) {
   const [chosen, setChosen] = useState(NOTHING);
-  const [sheet, setSheet] = useState<'rules' | 'scores' | 'leave' | null>(null);
+  const [sheet, setSheet] = useState<'menu' | 'rules' | 'leave' | null>(null);
 
   const selected = game.hand.filter((card) => chosen.has(card.id));
   const isTurn = isMyTurn(game);
@@ -86,35 +89,34 @@ export function Table({ room, game, refusal, isWaiting, send, onLeave }: Props) 
       : null;
 
   const absent = room.seats.findIndex((seat) => seat && !seat.connected && !seat.standIn);
+  const isCrowded = game.teams.flatMap((team) => team.melds).length > CROWDED_MELDS;
   const otherTeams = game.teams.map((_, team) => team).filter((team) => team !== game.team);
 
   return (
-    <main className={styles.table} data-turn={isTurn}>
+    <main className={styles.table} data-turn={isTurn} data-crowded={isCrowded}>
       <header className={styles.top}>
         <Seats view={game} seats={room.seats} />
-        <nav className={styles.menu}>
-          <button type="button" onClick={() => setSheet('scores')} aria-label="Punkte">
-            <Table2 size={20} />
-          </button>
-          <button type="button" onClick={() => setSheet('rules')} aria-label="Regeln">
-            <BookOpen size={20} />
-          </button>
-          <button type="button" onClick={() => setSheet('leave')} aria-label="Tisch verlassen">
-            <LogOut size={20} />
-          </button>
-        </nav>
+        <button
+          type="button"
+          className={styles.menu}
+          onClick={() => setSheet('menu')}
+          aria-label="Punkte und Regeln"
+        >
+          <Menu size={24} />
+        </button>
       </header>
 
       <div className={styles.felt}>
         <div className={styles.others}>
           {otherTeams.map((team) => (
-            <TeamMelds key={team} view={game} team={team} />
+            <TeamMelds key={team} view={game} team={team} name={teamName(game, room.seats, team)} />
           ))}
         </div>
         <Center view={game} seats={room.seats} onStock={draw} onPile={takePile ?? discard} />
         <TeamMelds
           view={game}
           team={game.team}
+          name={teamName(game, room.seats, game.team)}
           layOn={(kind) => {
             const option = isPlaying ? layOnOption(game, kind, selected) : null;
             return option?.fault === null ? () => act(option.action) : null;
@@ -174,14 +176,30 @@ export function Table({ room, game, refusal, isWaiting, send, onLeave }: Props) 
           <Rules />
         </Sheet>
       )}
-      {sheet === 'scores' && (
-        <Sheet label="Punkte" onClose={() => setSheet(null)}>
-          <GameScores view={game} seats={room.seats} />
+      {sheet === 'menu' && (
+        <Sheet label="Punkte und Regeln" onClose={() => setSheet(null)}>
+          <div className={styles.sheet}>
+            <GameScores view={game} seats={room.seats} />
+            {room.seats.some((seat) => seat?.kind === 'bot') && (
+              <BotLevelPicker
+                level={room.botLevel}
+                onChange={(level) => send({ type: 'botLevel', level })}
+              />
+            )}
+            <Button onClick={() => setSheet('rules')}>
+              <BookOpen size={18} />
+              Regeln
+            </Button>
+            <Button onClick={() => setSheet('leave')}>
+              <LogOut size={18} />
+              Tisch verlassen
+            </Button>
+          </div>
         </Sheet>
       )}
       {sheet === 'leave' && (
         <Sheet label="Tisch verlassen" onClose={() => setSheet(null)}>
-          <div className={styles.leave}>
+          <div className={styles.sheet}>
             <p>Ein Bot spielt für dich weiter.</p>
             <Button tone="primary" onClick={onLeave}>
               Tisch verlassen
