@@ -5,7 +5,8 @@ const PORT = 4339;
 export default defineConfig({
   testDir: 'tests',
   fullyParallel: true,
-  workers: 4,
+  // CI has two cores, and a browser that has to share one is too slow to test.
+  workers: process.env.CI ? 2 : 4,
   timeout: 20_000,
   expect: { timeout: 4000 },
   forbidOnly: Boolean(process.env.CI),

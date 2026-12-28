@@ -46,6 +46,8 @@
 
 .count {
   position: absolute;
+  /* Above a card that is still travelling. */
+  z-index: 6;
   bottom: -7px;
   left: 50%;
   display: flex;
