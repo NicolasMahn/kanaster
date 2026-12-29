@@ -63,21 +63,21 @@ test('a reaction that got lost does not turn up later', async ({ page }) => {
   const line = await weakLine(page);
   await sitDown(page, 'lostReaction');
   line.sends = false;
-  await button(page, 'Emoji senden').click();
-  await button(page, '👍').click();
-  await button(page, 'Emoji senden').click();
+  await button(page, 'Reagieren').click();
+  await button(page, 'Haha!').click();
+  await button(page, 'Reagieren').click();
   await page.clock.fastForward(8000);
   await page.clock.fastForward(5000);
   await expect(notice(page)).toBeVisible();
-  await expect(button(page, 'Emoji senden')).toBeDisabled();
-  await expect(button(page, '👍')).toBeHidden();
+  await expect(button(page, 'Reagieren')).toBeDisabled();
+  await expect(button(page, 'Haha!')).toBeHidden();
 
   line.sends = true;
   await page.clock.fastForward(10_000);
   await expect(notice(page)).toBeHidden();
   await button(page, 'Karte ziehen').click();
   await expect(hand(page)).toHaveCount(6);
-  await expect(button(page, 'Emoji senden')).toBeEnabled();
+  await expect(button(page, 'Reagieren')).toBeEnabled();
 });
 
 test('an invitation opened without a network waits instead of calling the table gone', async ({

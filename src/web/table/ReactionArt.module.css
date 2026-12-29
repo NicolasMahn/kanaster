@@ -1,0 +1,25 @@
+.art {
+  display: block;
+  width: calc(var(--reaction) * 4 / 3);
+  height: var(--reaction);
+  overflow: visible;
+}
+
+.rank {
+  fill: var(--paper);
+  font-family: var(--font);
+  font-weight: 800;
+  text-anchor: middle;
+}
+
+.word {
+  fill: var(--brass);
+  stroke: var(--ink);
+  stroke-width: 3.6px;
+  stroke-linejoin: round;
+  paint-order: stroke;
+  font-family: var(--font);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  text-anchor: middle;
+}

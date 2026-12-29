@@ -35,6 +35,7 @@ export function Seats({ view, seats, reactions }: Props) {
             className={styles.seat}
             data-active={isActive}
             data-away={isAway}
+            data-reacting={shown !== undefined}
             style={teamTone(teamOf(players, seat), view.team, teams)}
           >
             <HeldCards

@@ -47,6 +47,7 @@
   line-height: 1.2;
   text-align: center;
   translate: -50%;
+  transition: translate 0.15s;
   animation: pop 0.25s ease-out;
 }
 
@@ -76,14 +77,22 @@
   white-space: nowrap;
 }
 
-/* Sits on the card backs, above their number. The name and everything on the table stay visible. */
+/*
+ * Sits on the card backs, above their number, which moves down a little to make room. The name and
+ * everything on the table stay visible.
+ */
 .reaction {
   position: absolute;
   z-index: 7;
-  top: -8px;
+  top: -10px;
   left: 50%;
+  --reaction: calc(var(--card) * 0.85 + 11px);
   translate: -50%;
   pointer-events: none;
+}
+
+.seat[data-reacting='true'] .count {
+  translate: -50% 5px;
 }
 
 .seat[data-active='true'] .name {

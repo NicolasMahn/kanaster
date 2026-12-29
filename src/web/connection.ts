@@ -2,6 +2,7 @@ import type { Seat } from '../game/tables';
 import {
   CLOSE_NOT_UNDERSTOOD,
   CLOSE_UNKNOWN,
+  REACTIONS,
   type ClientMessage,
   type PlayerMessage,
   type Reaction,
@@ -169,6 +170,8 @@ export class RoomConnection {
   }
 
   #showReaction(seat: Seat, reaction: Reaction): void {
+    // A newer server may know reactions that this page cannot draw.
+    if (!REACTIONS.includes(reaction)) return;
     const shown = { reaction };
     this.#update({ reactions: new Map(this.#state.reactions).set(seat, shown) });
     window.setTimeout(() => {
