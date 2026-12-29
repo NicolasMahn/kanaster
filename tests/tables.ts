@@ -16,6 +16,7 @@ export const TABLES = {
   lostMove: 'LLLL',
   silence: 'MMMM',
   leaving: 'NNNN',
+  lastCard: 'SSSS',
 } as const;
 
 const weakSignal = () => table({ hands: ['K K 4 7 9'], pile: '8' });
@@ -34,6 +35,7 @@ const GAMES: Record<keyof typeof TABLES, () => Game> = {
   lostMove: weakSignal,
   silence: weakSignal,
   leaving: weakSignal,
+  lastCard: () => table({ hands: ['K'], melds: [['8 8 8 8 8 8 8', 'K K K']] }),
   roundOver: () => gameUntil(4, 1, (game) => game.round.status.phase === 'over'),
 };
 
