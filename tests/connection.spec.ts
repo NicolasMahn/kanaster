@@ -65,10 +65,12 @@ test('a reaction that got lost does not turn up later', async ({ page }) => {
   line.sends = false;
   await button(page, 'Emoji senden').click();
   await button(page, '👍').click();
+  await button(page, 'Emoji senden').click();
   await page.clock.fastForward(8000);
   await page.clock.fastForward(5000);
   await expect(notice(page)).toBeVisible();
   await expect(button(page, 'Emoji senden')).toBeDisabled();
+  await expect(button(page, '👍')).toBeHidden();
 
   line.sends = true;
   await page.clock.fastForward(10_000);

@@ -53,15 +53,14 @@ export function ReactionPicker({ own, react }: Props) {
       >
         {own ?? <Smile size={20} />}
       </button>
-      {isOpen && (
+      {isOpen && react && (
         <div className={styles.choices} role="group" aria-label="Emojis">
           {REACTIONS.map((reaction) => (
             <button
               key={reaction}
               type="button"
-              disabled={!react}
               onClick={() => {
-                react?.(reaction);
+                react(reaction);
                 setIsOpen(false);
               }}
             >

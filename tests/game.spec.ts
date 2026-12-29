@@ -1,6 +1,8 @@
 import { expect, test } from '@playwright/test';
 import { button, dock, hand, hint, joinAs, sitDown, tap } from './pages';
 
+const ON_ITS_SIDE = { width: 740, height: 360 };
+
 test('friends meet at a table by link and keep their seats after a reload', async ({
   page,
   browser,
@@ -122,6 +124,12 @@ test('two players react to each other, whoever has the turn', async ({ page, bro
 
   await expect(page.getByLabel('Mia: 👏')).toBeHidden();
   await expect(button(friend, 'Emoji senden')).toBeEnabled();
+
+  // On its side the phone has the buttons right below, and a tap there has to draw.
+  await friend.setViewportSize(ON_ITS_SIDE);
+  const smile = await button(friend, 'Emoji senden').boundingBox();
+  const draw = await button(friend, 'Karte ziehen').boundingBox();
+  expect(smile && draw && smile.y + smile.height <= draw.y).toBe(true);
 });
 
 test('the emojis close without sending, and leave the result open', async ({ page }) => {
@@ -146,6 +154,8 @@ test('after a round everyone sees the points and the next one begins', async ({
   page,
   browser,
 }) => {
+  // The result is taller than this and opens scrolled down to its button.
+  await page.setViewportSize(ON_ITS_SIDE);
   await sitDown(page, 'roundOver');
   const result = page.getByRole('dialog', { name: 'Ergebnis der Runde' });
   await expect(result.getByRole('row', { name: /^Gesamt/ })).toBeVisible();
@@ -157,7 +167,7 @@ test('after a round everyone sees the points and the next one begins', async ({
   const theirs = friend.getByRole('dialog', { name: 'Ergebnis der Runde' });
   await theirs.getByRole('button', { name: 'Emoji senden' }).click();
   await theirs.getByRole('button', { name: '🎉' }).click();
-  await expect(result.getByLabel('Mia: 🎉')).toBeVisible();
+  await expect(result.getByLabel('Mia: 🎉')).toBeInViewport({ ratio: 1 });
   await theirs.getByRole('button', { name: 'Nächste Runde' }).click();
 
   await result.getByRole('button', { name: 'Nächste Runde' }).click();

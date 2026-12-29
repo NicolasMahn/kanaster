@@ -176,6 +176,10 @@
     grid-column: 2;
   }
 
+  .status > :last-child {
+    margin: -4px 0;
+  }
+
   .hint {
     font-size: 13px;
   }
