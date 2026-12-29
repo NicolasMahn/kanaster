@@ -11,15 +11,20 @@ export const TABLES = {
   blocked: 'FFFF',
   joker: 'GGGG',
   roundOver: 'HHHH',
+  emojis: 'QQQQ',
   hands: 'JJJJ',
   lostAnswer: 'KKKK',
   lostMove: 'LLLL',
   silence: 'MMMM',
   leaving: 'NNNN',
   lastCard: 'SSSS',
+  reactions: 'RRRR',
+  lostReaction: 'PPPP',
 } as const;
 
 const weakSignal = () => table({ hands: ['K K 4 7 9'], pile: '8' });
+
+const roundOver = () => gameUntil(4, 1, (game) => game.round.status.phase === 'over');
 
 const GAMES: Record<keyof typeof TABLES, () => Game> = {
   opening: () => table({ hands: ['K K K 2 4 7 9'], pile: '8' }),
@@ -36,7 +41,10 @@ const GAMES: Record<keyof typeof TABLES, () => Game> = {
   silence: weakSignal,
   leaving: weakSignal,
   lastCard: () => table({ hands: ['K'], melds: [['8 8 8 8 8 8 8', 'K K K']] }),
-  roundOver: () => gameUntil(4, 1, (game) => game.round.status.phase === 'over'),
+  reactions: weakSignal,
+  lostReaction: weakSignal,
+  roundOver,
+  emojis: roundOver,
 };
 
 export function prepareTables(directory: string): void {

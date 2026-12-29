@@ -26,6 +26,9 @@ export function Room({ code, token, onLeave, onUnknown }: Props) {
     else if (isGone) onUnknown();
   }, [isLeaving, isGone, state.isWaiting, onLeave, onUnknown]);
 
+  // One at a time. It shows for longer than the pause the server asks for.
+  const canReact = status === 'open' && room !== null && !state.reactions.has(room.seat);
+
   const leave = () => {
     connection.send({ type: 'leave' });
     setIsLeaving(true);
@@ -42,7 +45,9 @@ export function Room({ code, token, onLeave, onUnknown }: Props) {
           game={room.game}
           refusal={state.refusal}
           isWaiting={state.isWaiting}
+          reactions={state.reactions}
           send={connection.send}
+          react={canReact ? connection.react : null}
           onLeave={leave}
         />
       ) : (

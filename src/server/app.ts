@@ -125,6 +125,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
       }
       if (!room || !player) return socket.close(CLOSE_UNKNOWN);
       if (message.type === 'ping') return send({ type: 'pong' });
+      if (message.type === 'react') return room.react(player.token, send, message.reaction);
       try {
         room.handle(player.token, message);
         send({ type: 'done' });

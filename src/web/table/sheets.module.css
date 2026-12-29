@@ -82,3 +82,42 @@
   color: var(--team);
   font-size: 22px;
 }
+
+/*
+ * In the empty edge above the headline, so nothing moves when a reaction arrives.
+ * It stays in sight when the result is taller than the screen.
+ */
+.reactions {
+  position: sticky;
+  z-index: 1;
+  top: 2px;
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  height: 22px;
+  margin-top: -22px;
+  font-size: 13px;
+  font-weight: 650;
+  list-style: none;
+}
+
+.reactions li {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+  background: var(--felt-deep);
+}
+
+.reactions li > :first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.next {
+  display: grid;
+  grid-template-columns: 1fr 44px;
+  align-items: center;
+  gap: 6px;
+}

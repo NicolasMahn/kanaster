@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Browser, type Page } from '@playwright/test';
 import { BROWSERS, TABLES } from './tables';
 
 export const dock = (page: Page) => page.getByRole('region', { name: 'Deine Karten' });
@@ -15,6 +15,17 @@ export async function sitDown(page: Page, name: keyof typeof TABLES) {
   await page.addInitScript((key) => localStorage.setItem(`kanaster:table:${key}`, key), code);
   await page.goto(`/${code}`);
   await expect(dock(page)).toBeVisible();
+}
+
+/** Opens a second browser with the same kind of phone and takes the seat of the first bot. */
+export async function joinAs(name: string, page: Page, browser: Browser): Promise<Page> {
+  const { viewport, userAgent, hasTouch, isMobile } = test.info().project.use;
+  const context = await browser.newContext({ viewport, userAgent, hasTouch, isMobile });
+  const friend = await context.newPage();
+  await friend.goto(page.url());
+  await friend.getByLabel('Dein Name').fill(name);
+  await friend.getByRole('button', { name: 'Mitspielen' }).click();
+  return friend;
 }
 
 /** Cards overlap, so a tap lands on the strip that is visible. */
