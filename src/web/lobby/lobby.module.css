@@ -94,6 +94,10 @@
   text-align: center;
 }
 
+.moreGames {
+  align-self: center;
+}
+
 .code {
   font-size: 56px;
   font-weight: 800;

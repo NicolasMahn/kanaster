@@ -3,7 +3,7 @@ import type { PlayerCount } from '../../game/tables';
 import { ROOM_CODE } from '../../shared/protocol';
 import { openTable } from '../api';
 import { lastTable, rememberedName } from '../memory';
-import { Button } from '../ui/Button';
+import { Button, ButtonLink } from '../ui/Button';
 import { CardFan } from './CardFan';
 import styles from './lobby.module.css';
 
@@ -107,6 +107,10 @@ export function Home({ onSeated }: Props) {
           Zurück an Tisch {last}
         </a>
       )}
+
+      <ButtonLink className={styles.moreGames} href="https://games.nicolas-mahn.de">
+        Weitere Spiele
+      </ButtonLink>
     </main>
   );
 }
