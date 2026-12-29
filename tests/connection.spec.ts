@@ -59,6 +59,25 @@ test('a connection that dies in silence is noticed without a tap', async ({ page
   await expect(dock(page)).toBeVisible();
 });
 
+test('a reaction that got lost does not turn up later', async ({ page }) => {
+  const line = await weakLine(page);
+  await sitDown(page, 'lostReaction');
+  line.sends = false;
+  await button(page, 'Emoji senden').click();
+  await button(page, '👍').click();
+  await page.clock.fastForward(8000);
+  await page.clock.fastForward(5000);
+  await expect(notice(page)).toBeVisible();
+  await expect(button(page, 'Emoji senden')).toBeDisabled();
+
+  line.sends = true;
+  await page.clock.fastForward(10_000);
+  await expect(notice(page)).toBeHidden();
+  await button(page, 'Karte ziehen').click();
+  await expect(hand(page)).toHaveCount(6);
+  await expect(button(page, 'Emoji senden')).toBeEnabled();
+});
+
 test('an invitation opened without a network waits instead of calling the table gone', async ({
   page,
 }) => {

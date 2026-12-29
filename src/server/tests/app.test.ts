@@ -8,6 +8,7 @@ import type { FastifyInstance } from 'fastify';
 import WebSocket from 'ws';
 import { chooseAction } from '../../game/bot';
 import {
+  CLOSE_NOT_UNDERSTOOD,
   CLOSE_UNKNOWN,
   type ClientMessage,
   type RoomView,
@@ -58,6 +59,7 @@ class Client {
   room: RoomView | null = null;
   refusals: string[] = [];
   answers = 0;
+  reactions: [seat: number, reaction: string][] = [];
   onRoom: (room: RoomView) => void = () => {};
   #waiting: { until: () => boolean; resolve: () => void }[] = [];
 
@@ -68,6 +70,7 @@ class Client {
       const message = JSON.parse(data.toString()) as ServerMessage;
       if (message.type === 'room') this.room = message.room;
       else if (message.type === 'refused') this.refusals.push(message.reason);
+      else if (message.type === 'reaction') this.reactions.push([message.seat, message.reaction]);
       this.answers += message.type === 'done' ? 1 : 0;
       if (this.room && message.type === 'room') this.onRoom(this.room);
       this.#waiting = this.#waiting.filter(({ until, resolve }) => {
@@ -291,6 +294,114 @@ test('a second interruption gets its full time', async () => {
   const since = Date.now();
   await anna.when(({ room }) => room?.seats[second]?.connected === false);
   assert.ok(Date.now() - since > 300, 'the timer of the first interruption counted');
+});
+
+test('a reaction reaches everybody at the table, and nobody at another one', async () => {
+  const { clients } = await open(3, 'Anna', 'Ben', 'Cleo');
+  const elsewhere = await open(3, 'Dora', 'Emil');
+  clients[first]?.send({ type: 'start' });
+  await Promise.all(clients.map((client) => client.when(({ room }) => room?.game != null)));
+  const sender = clients.find(({ room }) => {
+    const status = room?.game?.status;
+    return status?.phase === 'draw' && status.turn !== room?.seat;
+  });
+  assert.ok(sender?.room);
+  const before = structuredClone(clients.map(({ room }) => room));
+  const { seat } = sender.room;
+
+  // Whoever claims to sit elsewhere is still shown at their own seat.
+  const forged = { type: 'react', reaction: '👏', seat: (seat + 1) % 3, code: elsewhere.code };
+  sender.send(forged as ClientMessage);
+  await Promise.all(clients.map((client) => client.when(({ reactions }) => reactions.length > 0)));
+  for (const client of clients) assert.deepEqual(client.reactions, [[seat, '👏']]);
+  assert.deepEqual(
+    clients.map(({ room }) => room),
+    before,
+  );
+
+  // The first thing the other table ever sees is its own reaction.
+  elsewhere.clients[second]?.send({ type: 'react', reaction: '🎉' });
+  for (const client of elsewhere.clients) {
+    await client.when(({ reactions }) => reactions.length > 0);
+    assert.deepEqual(client.reactions, [[second, '🎉']]);
+  }
+});
+
+test('reactions in quick succession are dropped, for each player separately', async () => {
+  const { code, tokens, clients } = await open(3, 'Anna', 'Ben');
+  const [anna, ben] = clients;
+  assert.ok(anna && ben);
+  for (let count = 0; count < 20; count++) anna.send({ type: 'react', reaction: '😂' });
+  await ben.when(({ reactions }) => reactions.length > 0);
+  const secondTab = new Client(code, tokens[first] ?? '');
+  await secondTab.when(({ room }) => room !== null);
+  secondTab.send({ type: 'react', reaction: '😂' });
+  // The answer shows that everything before it has been dealt with.
+  for (const flooding of [anna, secondTab]) {
+    const { answers } = flooding;
+    flooding.send({ type: 'botLevel', level: 'hard' });
+    await flooding.when((client) => client.answers > answers);
+  }
+  ben.send({ type: 'react', reaction: '😮' });
+  await anna.when(({ reactions }) => reactions.length > 1);
+  assert.deepEqual(anna.reactions, [
+    [first, '😂'],
+    [second, '😮'],
+  ]);
+
+  await new Promise((resolve) => setTimeout(resolve, 2100));
+  secondTab.send({ type: 'react', reaction: '👍' });
+  await ben.when(({ reactions }) => reactions.length > 2);
+});
+
+test('whoever comes back does not get the reactions they missed', async () => {
+  const { code, tokens, clients } = await open(3, 'Anna', 'Ben');
+  const [anna, ben] = clients;
+  assert.ok(anna && ben);
+  await ben.close();
+  await anna.when(({ room }) => room?.seats[second]?.connected === false);
+  anna.send({ type: 'react', reaction: '😢' });
+  await anna.when(({ reactions }) => reactions.length > 0);
+
+  const back = new Client(code, tokens[second] ?? '');
+  await back.when(({ room }) => room !== null);
+  back.send({ type: 'react', reaction: '👍' });
+  await back.when(({ reactions }) => reactions.length > 0);
+  assert.deepEqual(back.reactions, [[second, '👍']]);
+});
+
+test('after a reconnect only the new connection reacts, until it is gone', async () => {
+  const { code, tokens, clients } = await open(6, 'Anna', 'Ben', 'Cleo', 'Dora', 'Emil', 'Fritz');
+  const [old, ben] = clients;
+  assert.ok(old && ben);
+  const current = new Client(code, tokens[first] ?? '');
+  await current.when(({ room }) => room !== null);
+
+  // The late reaction must neither show up nor use up the pause of the new connection.
+  const { answers } = old;
+  old.send({ type: 'react', reaction: '😢' });
+  old.send({ type: 'botLevel', level: 'hard' });
+  await old.when((client) => client.answers > answers);
+  current.send({ type: 'react', reaction: '🎉' });
+  await ben.when(({ reactions }) => reactions.length > 0);
+  assert.deepEqual(ben.reactions, [[first, '🎉']]);
+
+  // With a second tab closed, the first one works again.
+  await current.close();
+  await new Promise((resolve) => setTimeout(resolve, 2100));
+  old.send({ type: 'react', reaction: '👍' });
+  await ben.when(({ reactions }) => reactions.length > 1);
+  assert.deepEqual(ben.reactions.at(-1), [first, '👍']);
+});
+
+test('only the emojis on offer are passed on', async () => {
+  const { clients } = await open(3, 'Anna', 'Ben');
+  const [anna, ben] = clients;
+  assert.ok(anna && ben);
+  const closed = new Promise<number>((resolve) => anna.socket.once('close', resolve));
+  anna.send({ type: 'react', reaction: 'hallo' } as unknown as ClientMessage);
+  assert.equal(await closed, CLOSE_NOT_UNDERSTOOD);
+  assert.deepEqual(ben.reactions, []);
 });
 
 test('asking twice for a seat gives the same one', async () => {

@@ -85,6 +85,17 @@
   border-color: var(--brass);
 }
 
+/* The button for reactions is taller than the line. It borrows the empty space around it. */
+.status {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px;
+  align-items: start;
+}
+
+.status > :last-child {
+  margin: -8px 0 -14px;
+}
+
 .hint {
   min-height: 22px;
   font-size: 15px;
@@ -161,8 +172,11 @@
     grid-column: 1 / -1;
   }
 
-  .hint {
+  .status {
     grid-column: 2;
+  }
+
+  .hint {
     font-size: 13px;
   }
 

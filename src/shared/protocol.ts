@@ -4,8 +4,17 @@ import type { Action, PlayerView, RuleFault } from '../game/types';
 
 export const ROOM_CODE = /^[BCDFGHJKLMNPQRSTVWXZ]{5}$/;
 
+/** What players can call across the table. */
+export const REACTIONS = ['👍', '👏', '😂', '😮', '😅', '😢', '😍', '🎉'] as const;
+export type Reaction = (typeof REACTIONS)[number];
+
 /** A connection says `hello` first. Everything after that comes from the player it named. */
-export type ClientMessage = { type: 'hello'; token: string } | { type: 'ping' } | PlayerMessage;
+export type ClientMessage =
+  | { type: 'hello'; token: string }
+  | { type: 'ping' }
+  /** Never answered and never sent again, because a late reaction makes no sense. */
+  | { type: 'react'; reaction: Reaction }
+  | PlayerMessage;
 
 /**
  * What a player asks for. The server answers each one with `done` or `refused`, in order. Without
@@ -31,6 +40,8 @@ export type ServerMessage =
   | { type: 'room'; room: RoomView }
   | { type: 'done' }
   | { type: 'refused'; reason: RuleFault | RoomFault }
+  /** Only for those who are connected right now. It is not part of the table's state. */
+  | { type: 'reaction'; seat: Seat; reaction: Reaction }
   | { type: 'pong' };
 
 export interface SeatView {

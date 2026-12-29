@@ -82,3 +82,25 @@
   color: var(--team);
   font-size: 22px;
 }
+
+.reactions {
+  display: grid;
+}
+
+/* Keeps its height, so nothing jumps under a finger when a reaction arrives. */
+.reactions ul {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 14px;
+  min-height: 40px;
+  font-size: 14px;
+  font-weight: 650;
+  list-style: none;
+}
+
+.reactions li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}

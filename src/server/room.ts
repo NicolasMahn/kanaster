@@ -7,6 +7,7 @@ import type { Action, Game } from '../game/types';
 import { viewFor } from '../game/view';
 import type {
   PlayerMessage,
+  Reaction,
   RoomFault,
   RoomInvitation,
   RoomView,
@@ -50,6 +51,9 @@ export interface RoomOptions {
 
 const BOT_NAMES = ['Erna', 'Kurt', 'Hilde', 'Otto', 'Frieda', 'Emil', 'Lotte'];
 
+/** Shorter than the page shows a reaction, so only a hurried player ever notices. */
+const REACTION_PAUSE_MS = 2000;
+
 const random = () => randomInt(2 ** 32) / 2 ** 32;
 
 /** Bots take a different time for every move, as people do. On average it is the full delay. */
@@ -73,6 +77,8 @@ export class Room {
   readonly #state: RoomState;
   readonly #options: RoomOptions;
   readonly #connections = new Map<string, Set<Send>>();
+  /** By token, so opening a second tab does not help to flood the table. */
+  readonly #reactedAt = new Map<string, number>();
   #botTimer: NodeJS.Timeout | null = null;
   #isClosed = false;
 
@@ -172,6 +178,22 @@ export class Room {
     this.#changed();
   }
 
+  /**
+   * Shows a reaction to everybody who is connected. Too many in a row are dropped, and so is what
+   * a player's older connection still delivers after they have reconnected.
+   */
+  react(token: string, from: Send, reaction: Reaction): void {
+    const seat = this.#seatOf(token);
+    const newest = [...(this.#connections.get(token) ?? [])].at(-1);
+    if (seat === null || from !== newest) return;
+    const now = performance.now();
+    if (now - (this.#reactedAt.get(token) ?? -Infinity) < REACTION_PAUSE_MS) return;
+    this.#reactedAt.set(token, now);
+    for (const sends of this.#connections.values()) {
+      for (const send of sends) send({ type: 'reaction', seat, reaction });
+    }
+  }
+
   /** Ends the table's activity. Connections that end later no longer change it. */
   close(): void {
     this.#isClosed = true;
@@ -242,6 +264,7 @@ export class Room {
     seats[seat] = game && occupant ? { kind: 'bot', name: occupant.name } : null;
     this.#state.ready = this.#state.ready.filter((other) => other !== seat);
     this.#connections.delete(token);
+    this.#reactedAt.delete(token);
     this.#continueIfReady();
   }
 

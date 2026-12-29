@@ -2,7 +2,8 @@ import { BookOpen, LogOut, Menu } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { blocksPile, type Card } from '../../game/cards';
 import type { Action, PlayerView } from '../../game/types';
-import type { PlayerMessage, RoomView, ServerMessage } from '../../shared/protocol';
+import type { PlayerMessage, Reaction, RoomView, ServerMessage } from '../../shared/protocol';
+import type { Reactions } from '../connection';
 import { BotLevelPicker } from '../ui/BotLevelPicker';
 import { Button } from '../ui/Button';
 import { Sheet } from '../ui/Sheet';
@@ -10,6 +11,7 @@ import { Center } from './Center';
 import { FAULT_TEXTS } from './faults';
 import { Hand } from './Hand';
 import { meldLabel } from './presentation';
+import { ReactionPicker } from './Reactions';
 import { RoundOver } from './RoundOver';
 import { Rules } from './Rules';
 import { GameScores, teamName } from './Scores';
@@ -32,7 +34,10 @@ interface Props {
   game: PlayerView;
   refusal: Extract<ServerMessage, { type: 'refused' }>['reason'] | null;
   isWaiting: boolean;
+  reactions: Reactions;
   send: (message: PlayerMessage) => void;
+  /** Null while the player cannot send a reaction. */
+  react: ((reaction: Reaction) => void) | null;
   onLeave: () => void;
 }
 
@@ -40,7 +45,7 @@ const NOTHING: ReadonlySet<number> = new Set();
 /** With more melds than this on the table, a phone needs smaller cards. */
 const CROWDED_MELDS = 12;
 
-export function Table({ room, game, refusal, isWaiting, send, onLeave }: Props) {
+export function Table({ room, game, refusal, isWaiting, reactions, send, react, onLeave }: Props) {
   const [chosen, setChosen] = useState(NOTHING);
   const [sheet, setSheet] = useState<'menu' | 'rules' | 'leave' | null>(null);
 
@@ -95,7 +100,7 @@ export function Table({ room, game, refusal, isWaiting, send, onLeave }: Props) 
   return (
     <main className={styles.table} data-turn={isTurn} data-crowded={isCrowded}>
       <header className={styles.top}>
-        <Seats view={game} seats={room.seats} />
+        <Seats view={game} seats={room.seats} reactions={reactions} />
         <button
           type="button"
           className={styles.menu}
@@ -133,9 +138,12 @@ export function Table({ room, game, refusal, isWaiting, send, onLeave }: Props) 
             </button>
           </div>
         )}
-        <p className={styles.hint} role="status">
-          {refusal ? FAULT_TEXTS[refusal] : hint(room, game, selected, { take, lay, suggestion })}
-        </p>
+        <div className={styles.status}>
+          <p className={styles.hint} role="status">
+            {refusal ? FAULT_TEXTS[refusal] : hint(room, game, selected, { take, lay, suggestion })}
+          </p>
+          <ReactionPicker own={reactions.get(room.seat)?.reaction} react={react} />
+        </div>
         <Hand hand={game.hand} selected={chosen} onToggle={toggle} />
         <div className={styles.actions}>
           {game.status.phase === 'draw' ? (
@@ -208,7 +216,15 @@ export function Table({ room, game, refusal, isWaiting, send, onLeave }: Props) 
         </Sheet>
       )}
       {game.status.phase === 'over' && (
-        <RoundOver room={room} game={game} isWaiting={isWaiting} send={send} onLeave={onLeave} />
+        <RoundOver
+          room={room}
+          game={game}
+          isWaiting={isWaiting}
+          reactions={reactions}
+          send={send}
+          react={react}
+          onLeave={onLeave}
+        />
       )}
     </main>
   );

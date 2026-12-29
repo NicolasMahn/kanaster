@@ -7,6 +7,7 @@
 }
 
 .seat {
+  position: relative;
   display: grid;
   flex: 1 1 0;
   justify-items: center;
@@ -73,6 +74,17 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* Sits on the card backs, above their number. The name and everything on the table stay visible. */
+.reaction {
+  position: absolute;
+  z-index: 7;
+  top: -10px;
+  left: 50%;
+  translate: -50%;
+  pointer-events: none;
+  --bubble: 30px;
 }
 
 .seat[data-active='true'] .name {

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { button, dock, hand, hint, sitDown, tap } from './pages';
+import { button, dock, hand, hint, joinAs, sitDown, tap } from './pages';
 
 test('friends meet at a table by link and keep their seats after a reload', async ({
   page,
@@ -10,13 +10,7 @@ test('friends meet at a table by link and keep their seats after a reload', asyn
   await page.getByRole('button', { name: 'Tisch eröffnen' }).click();
   await expect(page.getByText('Nicolas (du)')).toBeVisible();
 
-  const { viewport, userAgent, hasTouch, isMobile } = test.info().project.use;
-  const context = await browser.newContext({ viewport, userAgent, hasTouch, isMobile });
-  const friend = await context.newPage();
-  await friend.goto(page.url());
-  await expect(friend.getByText('Nicolas wartet auf dich.')).toBeVisible();
-  await friend.getByLabel('Dein Name').fill('Ben');
-  await friend.getByRole('button', { name: 'Mitspielen' }).click();
+  const friend = await joinAs('Ben', page, browser);
   await expect(page.getByText('Ben')).toBeVisible();
 
   // Ben moves to the other free seat, which makes them partners.
@@ -102,6 +96,34 @@ test('tapping a meld says where the joker goes', async ({ page }) => {
   await expect(page.getByLabel('3 mal Dame')).toBeVisible();
 });
 
+test('two players react to each other, whoever has the turn', async ({ page, browser }) => {
+  await sitDown(page, 'reactions');
+  const friend = await joinAs('Mia', page, browser);
+  await expect(hint(friend)).toHaveText('Nicolas ist dran');
+
+  await button(friend, 'Emoji senden').click();
+  await button(friend, '👏').click();
+  const seat = page.getByRole('listitem').filter({ hasText: 'Mia' });
+  await expect(seat.getByLabel('Mia: 👏')).toBeVisible();
+  // It covers neither the name nor the melds below.
+  const bubble = await seat.getByLabel('Mia: 👏').boundingBox();
+  const name = await seat.getByText('Mia', { exact: true }).boundingBox();
+  expect(bubble && name && bubble.y + bubble.height <= name.y).toBe(true);
+  await expect(button(friend, 'Gesendet: 👏')).toBeDisabled();
+  await expect(button(friend, '👍')).toBeHidden();
+
+  // A card stays selected while its owner answers.
+  await tap(page, / 4$/);
+  await button(page, 'Emoji senden').click();
+  await button(page, '😂').click();
+  await expect(friend.getByRole('listitem').getByLabel('Nicolas: 😂')).toBeVisible();
+  await expect(hand(page)).toHaveCount(4);
+  await expect(button(page, 'Karte ziehen')).toBeEnabled();
+
+  await expect(page.getByLabel('Mia: 👏')).toBeHidden();
+  await expect(button(friend, 'Emoji senden')).toBeEnabled();
+});
+
 test('after a round everyone sees the points and the next one begins', async ({ page }) => {
   await sitDown(page, 'roundOver');
   const result = page.getByRole('dialog', { name: 'Ergebnis der Runde' });
@@ -109,6 +131,8 @@ test('after a round everyone sees the points and the next one begins', async ({ 
   // The second one closes a dialog in Chromium, and without the result nobody can go on.
   await page.keyboard.press('Escape');
   await page.keyboard.press('Escape');
+  await result.getByRole('button', { name: '🎉' }).click();
+  await expect(result.getByLabel('Nicolas: 🎉')).toBeVisible();
   await result.getByRole('button', { name: 'Nächste Runde' }).click();
   await expect(result).toBeHidden();
   await expect(hand(page)).not.toHaveCount(0);

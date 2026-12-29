@@ -1,11 +1,16 @@
+import type { Seat } from '../game/tables';
 import {
   CLOSE_NOT_UNDERSTOOD,
   CLOSE_UNKNOWN,
   type ClientMessage,
   type PlayerMessage,
+  type Reaction,
   type RoomView,
   type ServerMessage,
 } from '../shared/protocol';
+
+/** The reaction each seat is showing at the moment. */
+export type Reactions = ReadonlyMap<Seat, { reaction: Reaction }>;
 
 export interface ConnectionState {
   status: 'connecting' | 'open' | 'unknown';
@@ -14,6 +19,7 @@ export interface ConnectionState {
   refusal: Extract<ServerMessage, { type: 'refused' }>['reason'] | null;
   /** The server has not answered everything the player asked for. */
   isWaiting: boolean;
+  reactions: Reactions;
 }
 
 /** Runs the screen update for a new table state. The table uses it to animate the cards. */
@@ -25,6 +31,8 @@ const CONNECT_MS = 10_000;
 const ANSWER_MS = 5000;
 /** After this much silence the page asks whether the server is still there. */
 const QUIET_MS = 8000;
+const REACTION_MS = 3000;
+const NO_REACTIONS: Reactions = new Map();
 
 /**
  * Keeps one seat connected to the server and reconnects on its own.
@@ -42,6 +50,7 @@ export class RoomConnection {
     room: null,
     refusal: null,
     isWaiting: false,
+    reactions: NO_REACTIONS,
   };
   #socket: WebSocket | null = null;
   /** Oldest first, the order in which the server answers. */
@@ -78,6 +87,10 @@ export class RoomConnection {
     this.#expectAnswer(ANSWER_MS);
   };
 
+  readonly react = (reaction: Reaction): void => {
+    if (this.#state.status === 'open') this.#transmit({ type: 'react', reaction });
+  };
+
   #open(): void {
     document.addEventListener('visibilitychange', this.#onVisible);
     window.addEventListener('online', this.#reconnect);
@@ -109,7 +122,7 @@ export class RoomConnection {
   }
 
   #connect(): void {
-    this.#update({ status: 'connecting' });
+    this.#update({ status: 'connecting', reactions: NO_REACTIONS });
     const socket = new WebSocket(this.#url);
     this.#socket = socket;
     this.#expectAnswer(CONNECT_MS);
@@ -136,6 +149,8 @@ export class RoomConnection {
   }
 
   #receive(message: ServerMessage): void {
+    // Says nothing about whether the player's own moves arrived.
+    if (message.type === 'reaction') return this.#showReaction(message.seat, message.reaction);
     this.#retries = 0;
     if (message.type === 'room') {
       const isBack = this.#state.status !== 'open';
@@ -151,6 +166,17 @@ export class RoomConnection {
       });
     }
     this.#keepListening();
+  }
+
+  #showReaction(seat: Seat, reaction: Reaction): void {
+    const shown = { reaction };
+    this.#update({ reactions: new Map(this.#state.reactions).set(seat, shown) });
+    window.setTimeout(() => {
+      if (this.#state.reactions.get(seat) !== shown) return;
+      const reactions = new Map(this.#state.reactions);
+      reactions.delete(seat);
+      this.#update({ reactions });
+    }, REACTION_MS);
   }
 
   #keepListening(): void {

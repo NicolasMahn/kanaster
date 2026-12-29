@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
 import type { PlayerView } from '../../game/types';
-import type { PlayerMessage, RoomView } from '../../shared/protocol';
+import type { PlayerMessage, Reaction, RoomView } from '../../shared/protocol';
+import type { Reactions } from '../connection';
 import { Button } from '../ui/Button';
 import { Sheet } from '../ui/Sheet';
+import { ReactionBubble, ReactionChoices } from './Reactions';
 import { RoundScores, teamName } from './Scores';
 import styles from './sheets.module.css';
 
@@ -10,14 +12,16 @@ interface Props {
   room: RoomView;
   game: PlayerView;
   isWaiting: boolean;
+  reactions: Reactions;
   send: (message: PlayerMessage) => void;
+  react: ((reaction: Reaction) => void) | null;
   onLeave: () => void;
 }
 
 /** The result covers the table. Everybody wants to see the cards that ended the round first. */
 const LAST_LOOK_MS = 2000;
 
-export function RoundOver({ room, game, isWaiting, send, onLeave }: Props) {
+export function RoundOver({ room, game, isWaiting, reactions, send, react, onLeave }: Props) {
   const [isShown, setIsShown] = useState(false);
   useEffect(() => {
     const timer = setTimeout(() => setIsShown(true), LAST_LOOK_MS);
@@ -41,6 +45,21 @@ export function RoundOver({ room, game, isWaiting, send, onLeave }: Props) {
               : winnerText(room, game, winner)}
         </p>
         <RoundScores view={game} seats={room.seats} />
+        <div className={styles.reactions}>
+          {/* The sheet covers the seats, so the names stand here. */}
+          <ul aria-live="polite">
+            {[...reactions].map(([seat, shown]) => {
+              const name = room.seats[seat]?.name ?? '';
+              return (
+                <li key={seat}>
+                  {name}
+                  <ReactionBubble name={name} reaction={shown.reaction} />
+                </li>
+              );
+            })}
+          </ul>
+          <ReactionChoices react={react} />
+        </div>
         {winner === null ? (
           <Button
             tone="primary"

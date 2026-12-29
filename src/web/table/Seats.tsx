@@ -3,17 +3,20 @@ import type { CSSProperties } from 'react';
 import { TABLES, teamOf } from '../../game/tables';
 import type { PlayerView } from '../../game/types';
 import type { SeatView } from '../../shared/protocol';
+import type { Reactions } from '../connection';
 import { CardBack } from './CardFace';
 import { teamTone } from './presentation';
+import { ReactionBubble } from './Reactions';
 import styles from './Seats.module.css';
 
 interface Props {
   view: PlayerView;
   seats: (SeatView | null)[];
+  reactions: Reactions;
 }
 
 /** The other players in playing order, starting with whoever comes after you. */
-export function Seats({ view, seats }: Props) {
+export function Seats({ view, seats, reactions }: Props) {
   const { players, seat: me, status } = view;
   const others = Array.from({ length: players - 1 }, (_, offset) => (me + 1 + offset) % players);
   const { teams } = TABLES[players];
@@ -22,6 +25,7 @@ export function Seats({ view, seats }: Props) {
       {others.map((seat) => {
         const occupant = seats[seat];
         if (!occupant) return null;
+        const shown = reactions.get(seat);
         const isActive = status.phase !== 'over' && status.turn === seat;
         const isBot = occupant.kind === 'bot' || occupant.standIn;
         const isAway = !occupant.connected && !occupant.standIn;
@@ -45,6 +49,9 @@ export function Seats({ view, seats }: Props) {
                 isBot && <Bot size={14} aria-label="Bot" />
               )}
               <span>{occupant.name}</span>
+            </span>
+            <span className={styles.reaction} aria-live="polite">
+              {shown && <ReactionBubble name={occupant.name} reaction={shown.reaction} />}
             </span>
           </li>
         );
