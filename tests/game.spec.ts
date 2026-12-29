@@ -1,0 +1,189 @@
+import { expect, test } from '@playwright/test';
+import { button, dock, hand, hint, joinAs, sitDown, tap } from './pages';
+
+const ON_ITS_SIDE = { width: 740, height: 360 };
+
+test('friends meet at a table by link and keep their seats after a reload', async ({
+  page,
+  browser,
+}) => {
+  await page.goto('/');
+  await page.getByLabel('Dein Name').fill('Nicolas');
+  await page.getByRole('button', { name: 'Tisch eröffnen' }).click();
+  await expect(page.getByText('Nicolas (du)')).toBeVisible();
+
+  const friend = await joinAs('Ben', page, browser);
+  await expect(page.getByText('Ben')).toBeVisible();
+
+  // Ben moves to the other free seat, which makes them partners.
+  await friend.getByRole('button', { name: 'Hier sitzen' }).first().click();
+  await expect(friend.getByText('Ben (du)')).toBeVisible();
+
+  await friend.getByRole('radio', { name: 'Schwer' }).click();
+  await expect(page.getByRole('radio', { name: 'Schwer' })).toBeChecked();
+  await page.getByRole('button', { name: 'Mit 2 Bots starten' }).click();
+  for (const player of [page, friend]) {
+    await expect(dock(player)).toBeVisible();
+    await expect(hand(player)).not.toHaveCount(0);
+  }
+  await friend.reload();
+  await expect(dock(friend)).toBeVisible();
+
+  await friend.close();
+  await page.getByRole('button', { name: 'Bot spielen lassen' }).click();
+  await expect(page.getByText('Ben ist nicht verbunden.')).toBeHidden();
+});
+
+test('the first melds need 50 points, and the table says how many are missing', async ({
+  page,
+}) => {
+  await sitDown(page, 'opening');
+  await button(page, 'Karte ziehen').click();
+  await expect(hint(page)).toHaveText('Leg aus oder wirf eine Karte ab.');
+
+  await tap(page, /König$/, 3);
+  await expect(hint(page)).toHaveText('30 von 50 Punkten für die erste Auslage');
+  await expect(button(page, 'Auslegen')).toBeDisabled();
+
+  await tap(page, /(Kreuz|Karo|Pik|Herz) 2$/);
+  await expect(hint(page)).toHaveText('4× K, 50 Punkte');
+  await button(page, 'Auslegen').click();
+  await expect(page.getByLabel('4 mal König, davon 1 Joker')).toBeVisible();
+
+  await tap(page, / 4$/);
+  await button(page, 'Abwerfen').click();
+  await expect(hint(page)).toHaveText('Erna ist dran');
+});
+
+test('one tap on the pile shows what it costs, the second takes it', async ({ page }) => {
+  await sitDown(page, 'pile');
+  await page.getByRole('button', { name: /^Stapel mit 3 Karten/ }).click();
+  await expect(hint(page)).toHaveText('3× 8 + 3× A, 90 Punkte');
+  await button(page, 'Stapel nehmen').click();
+  await expect(page.getByLabel('3 mal 8')).toBeVisible();
+  await expect(page.getByLabel('3 mal Ass')).toBeVisible();
+  await expect(hand(page).and(page.getByLabel(/Dame$/))).toBeVisible();
+});
+
+test('everybody sees how many cards the others hold and what each team has laid', async ({
+  page,
+}) => {
+  await sitDown(page, 'hands');
+  const held = page.getByRole('listitem').filter({ hasText: 'Otto' });
+  await expect(held.getByLabel('4 Karten')).toBeVisible();
+  const theirs = page.getByRole('region', { name: 'Ausgelegt von Erna & Otto' });
+  await expect(theirs.getByLabel('4 mal König, davon 1 Joker')).toBeVisible();
+  await expect(theirs.getByLabel('7 mal 8, reiner Kanaster')).toContainText('500');
+  const ours = page.getByRole('region', { name: 'Ausgelegt von Nicolas & Ben' });
+  await expect(ours.getByText('noch nichts ausgelegt')).toBeVisible();
+});
+
+test('a blocked pile cannot be taken with a joker', async ({ page }) => {
+  await sitDown(page, 'blocked');
+  await expect(hint(page)).toHaveText('Du bist dran. Der Stapel ist blockiert.');
+  await tap(page, /Dame$/);
+  await tap(page, / 2$/);
+  await expect(hint(page)).toHaveText(
+    'Der Stapel ist blockiert. Du brauchst zwei gleiche echte Karten.',
+  );
+  await expect(button(page, 'Stapel nehmen')).toBeDisabled();
+});
+
+test('tapping a meld says where the joker goes', async ({ page }) => {
+  await sitDown(page, 'joker');
+  await button(page, 'Karte ziehen').click();
+  await tap(page, / 2$/);
+  await page.getByLabel('3 mal König').click();
+  await expect(page.getByLabel('4 mal König, davon 1 Joker')).toBeVisible();
+  await expect(page.getByLabel('3 mal Dame')).toBeVisible();
+});
+
+test('two players react to each other, whoever has the turn', async ({ page, browser }) => {
+  await sitDown(page, 'reactions');
+  const friend = await joinAs('Mia', page, browser);
+  await expect(hint(friend)).toHaveText('Nicolas ist dran');
+
+  await button(friend, 'Emoji senden').click();
+  await button(friend, '👏').click();
+  const seat = page.getByRole('listitem').filter({ hasText: 'Mia' });
+  await expect(seat.getByLabel('Mia: 👏')).toBeVisible();
+  // It covers neither the number of cards, nor the name, nor the melds below.
+  const emoji = await seat.getByLabel('Mia: 👏').boundingBox();
+  const count = await seat.getByLabel(/^\d+ Karten$/).boundingBox();
+  expect(emoji && count && emoji.y + emoji.height <= count.y).toBe(true);
+  await expect(button(friend, 'Gesendet: 👏')).toBeDisabled();
+  await expect(button(friend, '👍')).toBeHidden();
+
+  // A card stays selected while its owner answers.
+  await tap(page, / 4$/);
+  await button(page, 'Emoji senden').click();
+  await button(page, '😂').click();
+  await expect(friend.getByRole('listitem').getByLabel('Nicolas: 😂')).toBeVisible();
+  await expect(hand(page)).toHaveCount(4);
+  await expect(button(page, 'Karte ziehen')).toBeEnabled();
+
+  await expect(page.getByLabel('Mia: 👏')).toBeHidden();
+  await expect(button(friend, 'Emoji senden')).toBeEnabled();
+
+  // On its side the phone has the buttons right below, and a tap there has to draw.
+  await friend.setViewportSize(ON_ITS_SIDE);
+  const smile = await button(friend, 'Emoji senden').boundingBox();
+  const draw = await button(friend, 'Karte ziehen').boundingBox();
+  expect(smile && draw && smile.y + smile.height <= draw.y).toBe(true);
+});
+
+test('the emojis close without sending, and leave the result open', async ({ page }) => {
+  await sitDown(page, 'emojis');
+  const result = page.getByRole('dialog', { name: 'Ergebnis der Runde' });
+  const emojis = result.getByRole('group', { name: 'Emojis' });
+  const toggle = result.getByRole('button', { name: 'Emoji senden' });
+  await expect(emojis).toBeHidden();
+
+  await toggle.click();
+  await expect(emojis.getByRole('button')).toHaveCount(8);
+  await page.keyboard.press('Escape');
+  await expect(emojis).toBeHidden();
+  await toggle.click();
+  await result.getByRole('table').click({ position: { x: 5, y: 5 } });
+  await expect(emojis).toBeHidden();
+  await expect(result).toBeVisible();
+  await expect(toggle).toBeEnabled();
+});
+
+test('after a round everyone sees the points and the next one begins', async ({
+  page,
+  browser,
+}) => {
+  // The result is taller than this and opens scrolled down to its button.
+  await page.setViewportSize(ON_ITS_SIDE);
+  await sitDown(page, 'roundOver');
+  const result = page.getByRole('dialog', { name: 'Ergebnis der Runde' });
+  await expect(result.getByRole('row', { name: /^Gesamt/ })).toBeVisible();
+  // The second one closes a dialog in Chromium, and without the result nobody can go on.
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
+
+  const friend = await joinAs('Mia', page, browser);
+  const theirs = friend.getByRole('dialog', { name: 'Ergebnis der Runde' });
+  await theirs.getByRole('button', { name: 'Emoji senden' }).click();
+  await theirs.getByRole('button', { name: '🎉' }).click();
+  await expect(result.getByLabel('Mia: 🎉')).toBeInViewport({ ratio: 1 });
+  await theirs.getByRole('button', { name: 'Nächste Runde' }).click();
+
+  await result.getByRole('button', { name: 'Nächste Runde' }).click();
+  await expect(result).toBeHidden();
+  await expect(hand(page)).not.toHaveCount(0);
+});
+
+test('the card that ends the round is seen before the result covers it', async ({ page }) => {
+  await sitDown(page, 'lastCard');
+  await button(page, 'Karte ziehen').click();
+  await tap(page, /König$/);
+  await page.getByLabel('3 mal König').click();
+  await tap(page, /Kreuz 4$/);
+  await button(page, 'Abwerfen').click();
+  await expect(page.getByLabel('Stapel mit 2 Karten, oben Kreuz 4')).toBeInViewport();
+  const result = page.getByRole('dialog', { name: 'Ergebnis der Runde' });
+  expect(await result.isVisible()).toBe(false);
+  await expect(result).toContainText('Du hast ausgemacht');
+});

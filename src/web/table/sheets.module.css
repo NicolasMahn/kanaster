@@ -1,0 +1,123 @@
+.rules {
+  display: grid;
+  gap: 8px;
+  padding-right: 8px;
+}
+
+.rules > p:first-child {
+  padding-right: 32px;
+}
+
+.rules h2 {
+  margin-top: 12px;
+  color: var(--brass);
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.points {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px 16px;
+}
+
+.points dd {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.result {
+  display: grid;
+  gap: 14px;
+}
+
+.headline {
+  font-size: 28px;
+  font-weight: 750;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.scores {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.scores th,
+.scores td {
+  padding: 7px 4px;
+  text-align: right;
+}
+
+.scores th[scope='row'] {
+  color: var(--text-soft);
+  font-weight: 450;
+  text-align: left;
+}
+
+.scores thead th {
+  max-width: 96px;
+  color: var(--team);
+  font-weight: 700;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+  vertical-align: bottom;
+}
+
+.sum td,
+.scores tfoot td {
+  font-weight: 700;
+}
+
+.sum > *,
+.scores tfoot tr > * {
+  border-top: 1px solid var(--felt-line);
+}
+
+.scores tfoot td {
+  color: var(--team);
+  font-size: 22px;
+}
+
+/*
+ * In the empty edge above the headline, so nothing moves when a reaction arrives.
+ * It stays in sight when the result is taller than the screen.
+ */
+.reactions {
+  position: sticky;
+  z-index: 1;
+  top: 2px;
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  height: 22px;
+  margin-top: -22px;
+  font-size: 13px;
+  font-weight: 650;
+  list-style: none;
+}
+
+.reactions li {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+  background: var(--felt-deep);
+}
+
+.reactions li > :first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.next {
+  display: grid;
+  grid-template-columns: 1fr 44px;
+  align-items: center;
+  gap: 6px;
+}

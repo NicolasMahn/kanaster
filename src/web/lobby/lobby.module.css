@@ -1,0 +1,138 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 20px;
+  width: min(400px, 100%);
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: 24px 20px calc(24px + env(safe-area-inset-bottom));
+}
+
+.wordmark {
+  margin-bottom: 4px;
+  font-size: 52px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.035em;
+  text-align: center;
+}
+
+.lead {
+  font-size: 22px;
+  font-weight: 650;
+  line-height: 1.25;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.form {
+  display: grid;
+  gap: 12px;
+}
+
+.join {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+  padding-top: 20px;
+  border-top: 1px solid var(--felt-line);
+}
+
+.input {
+  width: 100%;
+  min-width: 0;
+  height: 48px;
+  padding: 0 16px;
+  border: 1px solid var(--felt-line);
+  border-radius: var(--radius);
+  background: var(--felt-deep);
+}
+
+.input::placeholder {
+  color: var(--text-soft);
+}
+
+.sizes {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.size {
+  display: grid;
+  gap: 2px;
+  padding: 10px 4px;
+  border: 1px solid var(--felt-line);
+  border-radius: var(--radius);
+  color: var(--text-soft);
+  font-size: 13px;
+}
+
+.size strong {
+  color: var(--text);
+  font-size: 26px;
+  line-height: 1;
+}
+
+.size[aria-checked='true'] {
+  border-color: var(--brass);
+  background: var(--felt-raised);
+  color: var(--text);
+  box-shadow: inset 0 0 0 1px var(--brass);
+}
+
+.problem {
+  color: var(--warning);
+  text-align: center;
+}
+
+.back {
+  min-height: 44px;
+  color: var(--text-soft);
+  line-height: 44px;
+  text-align: center;
+}
+
+.code {
+  font-size: 56px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 0.1em;
+  text-indent: 0.1em;
+  text-align: center;
+}
+
+.teams {
+  display: grid;
+  gap: 10px;
+  list-style: none;
+}
+
+.team {
+  display: grid;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+  gap: 8px;
+}
+
+.taken,
+.free {
+  display: grid;
+  place-items: center;
+  min-height: 56px;
+  padding: 6px 10px;
+  border-radius: var(--radius);
+}
+
+.taken {
+  background: var(--team);
+  color: var(--ink);
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.free {
+  border: 1.5px dashed var(--team);
+  color: var(--text-soft);
+}

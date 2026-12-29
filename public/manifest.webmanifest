@@ -1,0 +1,12 @@
+{
+  "name": "Kanaster",
+  "short_name": "Kanaster",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#123f3a",
+  "theme_color": "#0e332f",
+  "icons": [
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}

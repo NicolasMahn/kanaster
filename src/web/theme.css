@@ -1,0 +1,89 @@
+:root {
+  color-scheme: dark;
+
+  --felt: #123f3a;
+  --felt-deep: #0e332f;
+  --felt-raised: #1c4f49;
+  --felt-line: #34695f;
+  --text: #f6f3e7;
+  --text-soft: #abc8c0;
+
+  --paper: #fffdf6;
+  --paper-wild: #ffefbd;
+  --paper-edge: #cfc8b4;
+  --ink: #1b2927;
+  --red: #c5281c;
+
+  --brass: #f2bb3b;
+  --brass-ink: #2c2004;
+  --sky: #93c9ff;
+  --coral: #ffa08c;
+  --warning: #ffb59f;
+
+  --back: #7d2a22;
+  --back-line: #b9594a;
+
+  --shadow-card: 0 1px 3px #00000059;
+  --shadow-raised: 0 8px 18px #00000066;
+  --veil: #08201dcc;
+
+  --radius: 14px;
+  --font: 'Bricolage Grotesque Variable', system-ui, sans-serif;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--felt-deep);
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--felt);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 16px;
+  line-height: 1.4;
+  letter-spacing: 0.012em;
+  -webkit-tap-highlight-color: transparent;
+}
+
+h1,
+h2,
+p,
+dl,
+dd,
+ul,
+ol {
+  margin: 0;
+  padding: 0;
+}
+
+button,
+input {
+  font: inherit;
+  letter-spacing: inherit;
+  color: inherit;
+}
+
+button {
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+button:disabled {
+  cursor: default;
+}
+
+:focus-visible {
+  outline: 3px solid var(--brass);
+  outline-offset: 2px;
+}

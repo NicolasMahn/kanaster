@@ -1,0 +1,20 @@
+/* Slim enough to leave the number of cards in every hand visible. */
+.notice {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 10;
+  padding: calc(2px + env(safe-area-inset-top)) 8px 2px;
+  background: var(--warning);
+  color: var(--ink);
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-align: center;
+  animation: appear 0.2s 1s backwards;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+    visibility: hidden;
+  }
+}

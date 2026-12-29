@@ -1,0 +1,150 @@
+.team {
+  --card: var(--laid-card);
+  --step: calc(var(--card) * 0.36);
+  display: grid;
+  gap: 5px;
+}
+
+.team[data-own='true'] {
+  --card: var(--own-card);
+}
+
+.owner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 22px;
+  color: var(--team);
+  font-size: 14px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+.name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nothing {
+  color: var(--text-soft);
+  font-weight: 450;
+}
+
+.redThrees {
+  display: flex;
+  gap: 2px;
+}
+
+.redThrees > span {
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  padding: 2px 4px;
+  border-radius: 4px;
+  background: var(--paper);
+  color: var(--red);
+  font-size: 13px;
+  line-height: 1.1;
+}
+
+.redThrees svg {
+  font-size: 10px;
+}
+
+.melds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 11px;
+  padding: 4px 6px 5px 0;
+}
+
+.fan,
+.canasta {
+  position: relative;
+  border-radius: 5px;
+}
+
+.fan {
+  display: flex;
+  padding-right: calc(var(--card) - var(--step));
+}
+
+.fanned {
+  position: relative;
+  width: var(--step);
+}
+
+/* The cards underneath, so a closed pile looks thicker than a single card. */
+.canasta {
+  margin-right: 4px;
+  border-radius: calc(var(--card) * 0.11);
+  box-shadow:
+    2px 2px 0 var(--paper-edge),
+    4px 4px 0 var(--paper);
+}
+
+.bonus {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 2px 0;
+  border-radius: 0 0 calc(var(--card) * 0.11) calc(var(--card) * 0.11);
+  font-size: calc(var(--card) * 0.34);
+  font-weight: 800;
+  line-height: 1.15;
+  text-align: center;
+}
+
+.fan:not(:disabled),
+.canasta:not(:disabled) {
+  outline: 2.5px solid var(--brass);
+  outline-offset: 3px;
+}
+
+.size {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  min-width: 18px;
+  padding: 1px 4px;
+  border-radius: 7px;
+  background: var(--felt-deep);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 750;
+  line-height: 1.25;
+  text-align: center;
+  animation: arrive 0.3s ease-out;
+}
+
+@keyframes arrive {
+  40% {
+    transform: scale(1.5);
+  }
+}
+
+@media (min-width: 760px) and (min-height: 481px) {
+  .team {
+    gap: 8px;
+  }
+
+  .owner,
+  .melds {
+    justify-content: center;
+  }
+
+  .owner {
+    font-size: 16px;
+  }
+
+  .size {
+    font-size: 14px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .size {
+    animation: none;
+  }
+}
