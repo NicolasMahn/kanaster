@@ -17,7 +17,7 @@ export function Sheet({ label, onClose, beside, children }: Props) {
     const element = dialog.current;
     element?.showModal();
     // Otherwise Chromium focuses the sheet itself when it scrolls, and its button stays out of sight.
-    element?.querySelector('button')?.focus();
+    element?.querySelector<HTMLElement>('button:enabled')?.focus();
     return () => element?.close();
   }, []);
 

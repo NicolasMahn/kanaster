@@ -3,6 +3,7 @@ import { REACTIONS } from '../src/shared/protocol';
 import { button, dock, hand, hint, joinAs, sitDown, tap } from './pages';
 
 const ON_ITS_SIDE = { width: 740, height: 360 };
+const SMALL_ON_ITS_SIDE = { width: 568, height: 320 };
 
 const boxes = (locator: Locator) =>
   locator.evaluateAll((elements) =>
@@ -152,18 +153,25 @@ test('large reactions from everybody cover nothing and move nothing', async ({ p
   });
   // The numbers bounce when they change, also at the start.
   await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.clock.install();
   await sitDown(page, 'everybody');
   const counts = page.getByLabel(/^\d+ Karten$/);
   const seats = page.getByRole('listitem').filter({ has: counts });
   const drawings = seats.getByRole('img', { name: /Kanaster!$/ });
   const texts = counts.or(seats.getByText(/^[A-Z]/)).or(page.getByText(/^\S+ & \S+$/));
   const [names, numbers, teams] = [5, 5, 3];
+  await expect(counts).toHaveCount(numbers);
+  // As large as they get while they bounce.
+  await counts.evaluateAll((all) => all.forEach((count) => (count.style.scale = '1.25')));
 
   for (const [width, height, least] of [
     [320, 568, 44],
     [390, 664, 54],
     [ON_ITS_SIDE.width, ON_ITS_SIDE.height, 54],
-    [1280, 800, 80],
+    [SMALL_ON_ITS_SIDE.width, SMALL_ON_ITS_SIDE.height, 38],
+    [667, 331, 53],
+    [1000, 700, 75],
+    [1280, 800, 75],
   ] as const) {
     await page.setViewportSize({ width, height });
     await expect(drawings).toHaveCount(0);
@@ -176,10 +184,13 @@ test('large reactions from everybody cover nothing and move nothing', async ({ p
       expect(drawing.height).toBeGreaterThanOrEqual(least);
       expect(before.filter((text) => overlap(drawing, text))).toEqual([]);
     }
+    // Skips the seconds a reaction stays.
+    await page.clock.fastForward(5000);
   }
 });
 
 test('the reactions close without sending, and leave the result open', async ({ page }) => {
+  await page.setViewportSize(SMALL_ON_ITS_SIDE);
   await sitDown(page, 'choices');
   const result = page.getByRole('dialog', { name: 'Ergebnis der Runde' });
   const choices = result.getByRole('group', { name: 'Reaktionen' });
@@ -188,6 +199,9 @@ test('the reactions close without sending, and leave the result open', async ({ 
 
   await toggle.click();
   await expect(choices.getByRole('button')).toHaveCount(REACTIONS.length);
+  for (const choice of await choices.getByRole('button').all()) {
+    await expect(choice).toBeInViewport({ ratio: 1 });
+  }
   await page.keyboard.press('Escape');
   await expect(choices).toBeHidden();
   await toggle.click();

@@ -4,6 +4,8 @@
   height: 100dvh;
   max-height: none;
   padding: 0;
+  /* The sheet slides in from below the edge, which must not bring up a scrollbar. */
+  overflow: hidden;
   border: 0;
   background: none;
   color: var(--text);
@@ -67,6 +69,10 @@
 @media (min-width: 640px) {
   .screen[open] {
     justify-content: center;
+  }
+
+  .beside {
+    flex: none;
   }
 
   .sheet {

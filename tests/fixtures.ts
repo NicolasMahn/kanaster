@@ -7,7 +7,7 @@ import { viewFor } from '../src/game/view';
 import { newRoomState } from '../src/server/room';
 import { RoomStore } from '../src/server/store';
 
-const NAMES = ['Nicolas', 'Erna', 'Ben', 'Otto', 'Cleo', 'Hilde'];
+const NAMES = ['Nicolas', 'Erna', 'Ben', 'Otto', 'Cleo', 'Hildegard-Sophie'];
 
 /** Plays a bot game until it looks like the test needs it, from the point of view of seat 0. */
 export function gameUntil(

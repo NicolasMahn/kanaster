@@ -45,7 +45,8 @@ const GAMES: Record<keyof typeof TABLES, () => Game> = {
   reactions: weakSignal,
   lostReaction: weakSignal,
   roundOver,
-  everybody: () => table({ players: 6, hands: ['4 5', '4 4 5 5 6 6 7 7 8 8'] }),
+  everybody: () =>
+    table({ players: 6, hands: ['4 5', ...Array<string>(5).fill('4 4 5 5 6 6 7 7 8 8')] }),
   choices: roundOver,
 };
 

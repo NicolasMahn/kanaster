@@ -41,6 +41,8 @@
 /* On a phone on its side the others would disappear behind three rows. */
 @media (max-height: 480px) and (min-width: 560px) {
   .choices {
+    /* After a round, the reactions of the others stand next to the sheet it opens in. */
+    --choice: min(80px, (100vw - 216px) / 6);
     grid-template-columns: repeat(6, var(--choice));
   }
 }

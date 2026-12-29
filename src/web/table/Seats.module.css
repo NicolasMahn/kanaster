@@ -12,6 +12,7 @@
   position: relative;
   display: grid;
   flex: 1 1 0;
+  grid-template-columns: minmax(0, 1fr);
   justify-items: center;
   min-width: 0;
   max-width: 130px;
@@ -80,11 +81,11 @@
   white-space: nowrap;
 }
 
-/* Ends 6 pixels above the number, which grows when it changes and rises when it is their turn. */
+/* Ends 7 pixels above the number, which grows when it changes and rises when it is their turn. */
 .reaction {
   position: absolute;
   z-index: 7;
-  top: -8px;
+  top: -9px;
   left: 50%;
   translate: -50%;
   pointer-events: none;
@@ -137,12 +138,13 @@
  */
 @media ((max-height: 480px) and (min-width: 560px)) or (min-width: 1000px) {
   .seats {
-    --reaction: 54px;
+    --reaction: min(54px, ((100vw - 80px) / var(--others) - 46px) * 0.75);
   }
 
   .seat {
+    max-width: 170px;
     padding-top: 0;
-    padding-right: calc(var(--reaction) * 4 / 3 - 20px);
+    padding-right: calc(var(--reaction) * 4 / 3 - 4px);
   }
 
   .reaction {
@@ -154,7 +156,7 @@
 
 @media (min-width: 1000px) and (min-height: 481px) {
   .seats {
-    --reaction: 82px;
+    --reaction: 76px;
   }
 
   .seat {
