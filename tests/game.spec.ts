@@ -1,8 +1,15 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator } from '@playwright/test';
 import { REACTIONS } from '../src/shared/protocol';
 import { button, dock, hand, hint, joinAs, sitDown, tap } from './pages';
 
 const ON_ITS_SIDE = { width: 740, height: 360 };
+
+const boxes = (locator: Locator) =>
+  locator.evaluateAll((elements) =>
+    elements.map((element) => element.getBoundingClientRect().toJSON() as DOMRect),
+  );
+const overlap = (a: DOMRect, b: DOMRect) =>
+  a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
 
 test('friends meet at a table by link and keep their seats after a reload', async ({
   page,
@@ -131,6 +138,45 @@ test('two players react to each other, whoever has the turn', async ({ page, bro
   const toggle = await button(friend, 'Reagieren').boundingBox();
   const draw = await button(friend, 'Karte ziehen').boundingBox();
   expect(toggle && draw && toggle.y + toggle.height <= draw.y).toBe(true);
+});
+
+test('large reactions from everybody cover nothing and move nothing', async ({ page }) => {
+  let react = () => {};
+  await page.routeWebSocket(/\/live$/, (socket) => {
+    socket.connectToServer();
+    react = () => {
+      for (const seat of [1, 2, 3, 4, 5]) {
+        socket.send(JSON.stringify({ type: 'reaction', seat, reaction: 'canasta' }));
+      }
+    };
+  });
+  // The numbers bounce when they change, also at the start.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await sitDown(page, 'everybody');
+  const counts = page.getByLabel(/^\d+ Karten$/);
+  const seats = page.getByRole('listitem').filter({ has: counts });
+  const drawings = seats.getByRole('img', { name: /Kanaster!$/ });
+  const texts = counts.or(seats.getByText(/^[A-Z]/)).or(page.getByText(/^\S+ & \S+$/));
+  const [names, numbers, teams] = [5, 5, 3];
+
+  for (const [width, height, least] of [
+    [320, 568, 44],
+    [390, 664, 54],
+    [ON_ITS_SIDE.width, ON_ITS_SIDE.height, 54],
+    [1280, 800, 80],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await expect(drawings).toHaveCount(0);
+    await expect(texts).toHaveCount(names + numbers + teams);
+    const before = await boxes(texts);
+    react();
+    await expect(drawings).toHaveCount(5);
+    expect(await boxes(texts)).toEqual(before);
+    for (const drawing of await boxes(drawings)) {
+      expect(drawing.height).toBeGreaterThanOrEqual(least);
+      expect(before.filter((text) => overlap(drawing, text))).toEqual([]);
+    }
+  }
 });
 
 test('the reactions close without sending, and leave the result open', async ({ page }) => {

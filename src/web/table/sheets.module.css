@@ -83,37 +83,37 @@
   font-size: 22px;
 }
 
-/*
- * In the empty edge above the headline, so nothing moves when a reaction arrives.
- * It stays in sight when the result is taller than the screen.
- */
-.reactions {
-  position: sticky;
-  z-index: 1;
-  top: 1px;
+.talk {
+  --reaction: min(clamp(56px, 11dvh, 100px), (100vw - 24px) / var(--others) * 0.75);
   display: flex;
+  flex-wrap: wrap;
   justify-content: center;
-  gap: 8px;
-  --reaction: 28px;
-  height: 28px;
-  margin: -23px 0 -5px;
+  /* The room for one row stays free, so the sheet does not move when a reaction arrives. */
+  min-height: calc(var(--reaction) + 34px);
+  padding: 8px 12px 6px;
   font-size: 13px;
   font-weight: 650;
   list-style: none;
 }
 
-.reactions li {
-  display: flex;
-  align-items: center;
-  gap: 3px;
-  min-width: 0;
-  background: var(--felt-deep);
+.talk li {
+  display: grid;
+  justify-items: center;
+  width: calc(var(--reaction) * 4 / 3);
 }
 
-.reactions li > :first-child {
+.talk li > :last-child {
+  max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+@media (max-height: 480px) and (min-width: 560px) {
+  .talk {
+    --reaction: 58px;
+    row-gap: 6px;
+  }
 }
 
 .next {

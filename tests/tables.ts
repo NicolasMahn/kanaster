@@ -20,6 +20,7 @@ export const TABLES = {
   lastCard: 'SSSS',
   reactions: 'RRRR',
   lostReaction: 'PPPP',
+  everybody: 'TTTT',
 } as const;
 
 const weakSignal = () => table({ hands: ['K K 4 7 9'], pile: '8' });
@@ -44,6 +45,7 @@ const GAMES: Record<keyof typeof TABLES, () => Game> = {
   reactions: weakSignal,
   lostReaction: weakSignal,
   roundOver,
+  everybody: () => table({ players: 6, hands: ['4 5', '4 4 5 5 6 6 7 7 8 8'] }),
   choices: roundOver,
 };
 
@@ -51,7 +53,7 @@ export function prepareTables(directory: string): void {
   for (const prefix of Object.values(BROWSERS)) {
     for (const [name, code] of Object.entries(TABLES)) {
       const game = GAMES[name as keyof typeof TABLES]();
-      saveTable(directory, prefix + code, 4, game);
+      saveTable(directory, prefix + code, game.players, game);
     }
   }
 }

@@ -21,7 +21,7 @@ export function Seats({ view, seats, reactions }: Props) {
   const others = Array.from({ length: players - 1 }, (_, offset) => (me + 1 + offset) % players);
   const { teams } = TABLES[players];
   return (
-    <ul className={styles.seats}>
+    <ul className={styles.seats} style={{ '--others': others.length } as CSSProperties}>
       {others.map((seat) => {
         const occupant = seats[seat];
         if (!occupant) return null;
@@ -35,7 +35,6 @@ export function Seats({ view, seats, reactions }: Props) {
             className={styles.seat}
             data-active={isActive}
             data-away={isAway}
-            data-reacting={shown !== undefined}
             style={teamTone(teamOf(players, seat), view.team, teams)}
           >
             <HeldCards

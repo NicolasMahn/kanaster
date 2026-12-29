@@ -1,5 +1,7 @@
 .seats {
   --card: 23px;
+  /* Large enough to see at a glance, but with six at the table there is only so much width. */
+  --reaction: min(clamp(56px, 9.6dvh, 84px), (100vw - 60px) / var(--others) * 0.9);
   display: flex;
   justify-content: center;
   gap: 4px;
@@ -13,6 +15,8 @@
   justify-items: center;
   min-width: 0;
   max-width: 130px;
+  /* Always free, so nothing moves when a reaction arrives. The tops of the cards do the rest. */
+  padding-top: calc(var(--reaction) - var(--card) * 1.05 - 2px);
 }
 
 .held {
@@ -33,7 +37,7 @@
 
 .count {
   position: absolute;
-  top: calc(var(--card) * 0.85);
+  top: calc(var(--card) * 1.05);
   left: 50%;
   min-width: 26px;
   padding: 1px 6px;
@@ -76,22 +80,14 @@
   white-space: nowrap;
 }
 
-/*
- * Sits on the card backs, above their number, which moves down a little to make room. The name and
- * everything on the table stay visible.
- */
+/* Ends 6 pixels above the number, which grows when it changes and rises when it is their turn. */
 .reaction {
   position: absolute;
   z-index: 7;
-  top: -10px;
+  top: -8px;
   left: 50%;
-  --reaction: calc(var(--card) * 0.85 + 11px);
   translate: -50%;
   pointer-events: none;
-}
-
-.seat[data-reacting='true'] .count {
-  translate: -50% 5px;
 }
 
 .seat[data-active='true'] .name {
@@ -117,6 +113,7 @@
 @media (min-width: 760px) and (min-height: 481px) {
   .seats {
     --card: 36px;
+    --reaction: 100px;
     gap: 16px;
   }
 
@@ -131,6 +128,37 @@
   .name {
     padding: 3px 12px;
     font-size: 15px;
+  }
+}
+
+/*
+ * Where the screen is wide, the room is to the right of the number instead of above it, because the
+ * melds need the height.
+ */
+@media ((max-height: 480px) and (min-width: 560px)) or (min-width: 1000px) {
+  .seats {
+    --reaction: 54px;
+  }
+
+  .seat {
+    padding-top: 0;
+    padding-right: calc(var(--reaction) * 4 / 3 - 20px);
+  }
+
+  .reaction {
+    right: 0;
+    left: auto;
+    translate: none;
+  }
+}
+
+@media (min-width: 1000px) and (min-height: 481px) {
+  .seats {
+    --reaction: 82px;
+  }
+
+  .seat {
+    max-width: 230px;
   }
 }
 
