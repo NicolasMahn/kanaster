@@ -5,7 +5,7 @@ import styles from './ReactionArt.module.css';
 import { SuitShape } from './SuitIcon';
 
 /*
- * The cards themselves make the faces. At a seat a drawing is about 30 pixels high, so each one has
+ * The cards themselves make the faces. At a seat a drawing is about 50 pixels high, so each one has
  * a single idea, thick lines and its own outline. Everything is drawn on 64 by 48 units.
  */
 

@@ -1,22 +1,46 @@
-.sheet {
-  width: min(560px, 100%);
+.screen {
+  width: 100%;
   max-width: none;
-  max-height: 92dvh;
-  margin: auto auto 0;
+  height: 100dvh;
+  max-height: none;
   padding: 0;
+  /* The sheet slides in from below the edge, which must not bring up a scrollbar. */
+  overflow: hidden;
   border: 0;
-  border-radius: 22px 22px 0 0;
-  background: var(--felt-deep);
+  background: none;
   color: var(--text);
-  overflow-y: auto;
 }
 
-.sheet::backdrop {
+.screen[open] {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.screen::backdrop {
   background: var(--veil);
 }
 
-.sheet[open] {
+.sheet {
+  width: min(560px, 100%);
+  min-height: 0;
+  max-height: 92dvh;
+  border-radius: 22px 22px 0 0;
+  background: var(--felt-deep);
+  overflow-y: auto;
+}
+
+.screen[open] > .sheet {
   animation: rise 0.22s ease-out;
+}
+
+.beside {
+  flex: 1 0 auto;
+  display: grid;
+  align-items: end;
+  width: 100%;
+  pointer-events: none;
 }
 
 .content {
@@ -43,14 +67,33 @@
 }
 
 @media (min-width: 640px) {
+  .screen[open] {
+    justify-content: center;
+  }
+
+  .beside {
+    flex: none;
+  }
+
   .sheet {
-    margin: auto;
     border-radius: 22px;
   }
 }
 
+/* A phone on its side has its free space at the side. */
+@media (max-height: 480px) and (min-width: 560px) {
+  .screen[open]:has(.beside) {
+    flex-direction: row;
+  }
+
+  .beside {
+    flex: 1 0 180px;
+    align-items: center;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .sheet[open] {
+  .screen[open] > .sheet {
     animation: none;
   }
 }

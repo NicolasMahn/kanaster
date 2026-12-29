@@ -42,7 +42,7 @@
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: start;
   gap: 6px;
-  padding: calc(10px + env(safe-area-inset-top)) 4px 6px 10px;
+  padding: calc(10px + env(safe-area-inset-top)) 4px 0 10px;
 }
 
 .menu {

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import type { PlayerView } from '../../game/types';
 import type { PlayerMessage, Reaction, RoomView } from '../../shared/protocol';
 import type { Reactions } from '../connection';
@@ -35,21 +35,10 @@ export function RoundOver({ room, game, isWaiting, reactions, send, react, onLea
     seat?.kind === 'human' && seat.connected && !room.ready.includes(index) ? [seat.name] : [],
   );
   return (
-    <Sheet label="Ergebnis der Runde">
-      {/* The sheet covers the seats, so the names stand here. */}
-      <ul className={styles.reactions} aria-live="polite">
-        {[...reactions]
-          .filter(([seat]) => seat !== room.seat)
-          .map(([seat, { reaction }]) => {
-            const name = room.seats[seat]?.name ?? '';
-            return (
-              <li key={seat}>
-                <span>{name}</span>
-                <SentReaction name={name} reaction={reaction} />
-              </li>
-            );
-          })}
-      </ul>
+    <Sheet
+      label="Ergebnis der Runde"
+      beside={<TableTalk room={room} players={game.players} reactions={reactions} />}
+    >
       <div className={styles.result}>
         <p className={styles.headline}>
           {winner === null
@@ -80,6 +69,35 @@ export function RoundOver({ room, game, isWaiting, reactions, send, react, onLea
         {winner !== null && <Button onClick={onLeave}>Tisch verlassen</Button>}
       </div>
     </Sheet>
+  );
+}
+
+interface TableTalkProps {
+  room: RoomView;
+  players: number;
+  reactions: Reactions;
+}
+
+/** The sheet covers the seats, so the reactions of the others stand next to it, with names. */
+function TableTalk({ room, players, reactions }: TableTalkProps) {
+  return (
+    <ul
+      className={styles.talk}
+      style={{ '--others': players - 1 } as CSSProperties}
+      aria-live="polite"
+    >
+      {[...reactions]
+        .filter(([seat]) => seat !== room.seat)
+        .map(([seat, { reaction }]) => {
+          const name = room.seats[seat]?.name ?? '';
+          return (
+            <li key={seat}>
+              <SentReaction name={name} reaction={reaction} />
+              <span>{name}</span>
+            </li>
+          );
+        })}
+    </ul>
   );
 }
 
