@@ -20,8 +20,8 @@ export function Rules() {
       </p>
       <h2>Den Stapel nehmen</h2>
       <p>
-        Du brauchst zwei Karten, die zur obersten passen, oder eine passende und einen Joker. Passt
-        die oberste zu einer Reihe, die schon bei euch liegt, reicht das auch.
+        Du brauchst auf der Hand eine Karte, die zur obersten passt, und einen Joker, oder zwei
+        passende. Eine Reihe, die schon bei euch liegt, hilft dabei nicht.
       </p>
       <p>
         Eine schwarze Drei oder ein Joker <b>blockiert</b> den Stapel, bis ihn jemand nimmt. Dann

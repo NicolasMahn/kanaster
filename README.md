@@ -10,7 +10,7 @@ The app explains all rules in German (the book icon at the table). These are the
 
 - Twos are jokers.
 - A black three or a joker blocks the pile until somebody takes it, not just for the next player. A blocked pile takes two natural cards.
-- An open pile takes one matching card and a joker, also for a team's first meld. There is no "natural pair before you have melded".
+- An open pile takes one matching card and a joker, also for a team's first meld. There is no "natural pair before you have melded". Both cards come from the hand: a meld on the table does not help to take the pile.
 - For the first meld, only the top card of the pile counts towards the points. The rest comes from the hand.
 - Canastas are worth 500 pure, 300 mixed and 1000 of jokers.
 - Three play alone, four as two pairs, six as three pairs with three decks.

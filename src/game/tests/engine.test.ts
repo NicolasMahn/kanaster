@@ -1,7 +1,16 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { chooseAction } from '../bot';
-import { play, RuleError, scoresOf, startGame, startNextRound, winnerOf } from '../engine';
+import {
+  play,
+  positionOf,
+  RuleError,
+  scoresOf,
+  startGame,
+  startNextRound,
+  winnerOf,
+} from '../engine';
+import { arrange } from '../suggest';
 import { TABLES, type PlayerCount } from '../tables';
 import { ids, seeded, table } from './testing';
 import type { Action, Game, RuleFault } from '../types';
@@ -59,10 +68,23 @@ describe('taking the open pile', () => {
     assert.doesNotThrow(() => play(game, 0, take(game, 'K 2')));
   });
 
-  test('the top card alone may join a meld of the team', () => {
-    const game = table({ hands: ['5 6 7'], pile: '8 Q', melds: opened });
-    const after = play(game, 0, take(game, ''));
-    assert.equal(after.round.teams[0]?.melds[0]?.cards.length, 4);
+  test('a meld of the team does not replace the cards from the hand', () => {
+    const game = table({ hands: ['Q * 5 6 7'], pile: '8 Q', melds: opened });
+    refuses(game, take(game, ''), 'pileNeedsMatch');
+    refuses(game, take(game, 'Q'), 'pileNeedsMatch');
+    refuses(game, take(game, '*'), 'pileNeedsMatch');
+    const after = play(game, 0, take(game, 'Q *'));
+    assert.equal(after.round.teams[0]?.melds[0]?.cards.length, 6);
+  });
+
+  test('a selected joker goes to the pile before it joins a larger meld', () => {
+    const game = table({ hands: ['Q * K 5 6'], pile: '8 Q', melds: [['Q Q Q', 'K K K K']] });
+    const { hand, melds } = positionOf(game, 0);
+    const [first] = arrange(hand.slice(0, 3), melds, game.round.pile.at(-1));
+    assert.deepEqual(
+      first?.cards.map((card) => card.rank),
+      ['Q', 'Q', 'joker'],
+    );
   });
 
   test('one matching card without a joker is not enough', () => {

@@ -20,8 +20,7 @@ export function suggestTake(position: Position, pile: Pile): Take | null {
 
   const matching = position.hand.filter((card) => card.rank === top.rank);
   const wild = cheapestFirst(position.hand.filter(isWild))[0];
-  const joinsMeld = position.melds.some((meld) => meld.kind === top.rank);
-  const use = matching.length >= 2 || joinsMeld || !wild ? matching : [...matching, wild];
+  const use = matching.length >= 2 || !wild ? matching : [...matching, wild];
 
   const start: Meld = { kind: top.rank, cards: [...use, top] };
   const isOpen = position.melds.length > 0;
@@ -76,7 +75,8 @@ function raiseTo(target: number, start: Meld | null, hand: readonly Card[]): Mel
 /**
  * Sorts selected cards into melds. Natural cards go by rank. Wild cards first complete the melds
  * that are too small without them, the rest joins the largest one. `top` is the pile's top card
- * when the player is about to take it.
+ * when the player is about to take it. Laid melds do not help with that, so its group has to be
+ * complete on its own.
  */
 export function arrange(
   selected: readonly Card[],
@@ -93,7 +93,8 @@ export function arrange(
 
   for (const group of groups) {
     if (group.kind === '3') continue;
-    while (sizeOf(group) < 3 && wilds.length > 0) group.cards.push(...wilds.splice(0, 1));
+    const size = () => (group.kind === top?.rank ? group.cards.length : sizeOf(group));
+    while (size() < 3 && wilds.length > 0) group.cards.push(...wilds.splice(0, 1));
   }
   const largest = groups
     .filter((group) => group.kind !== '3')

@@ -59,9 +59,8 @@ export function takingFault(
   if (naturals + wilds < use.length) return 'cardsDontMatch';
 
   const hasPair = naturals >= 2;
-  const hasMeld = position.melds.some((meld) => meld.kind === top.rank);
   if (pile.blocker && !hasPair) return 'pileBlocked';
-  if (!hasPair && !hasMeld && !(naturals === 1 && wilds >= 1)) return 'pileNeedsMatch';
+  if (!hasPair && !(naturals === 1 && wilds >= 1)) return 'pileNeedsMatch';
 
   const gained = pile.size - 1 - pile.redThrees;
   const handAfter = position.hand.length - use.length - countCards(extra) + gained;
