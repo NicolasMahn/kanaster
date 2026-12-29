@@ -147,6 +147,11 @@
     padding-right: calc(var(--reaction) * 4 / 3 - 4px);
   }
 
+  /* The drawing ends above the name, so the name may reach below it. */
+  .name {
+    max-width: calc(100% + 12px);
+  }
+
   .reaction {
     right: 0;
     left: auto;

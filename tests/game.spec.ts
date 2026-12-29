@@ -176,6 +176,11 @@ test('large reactions from everybody cover nothing and move nothing', async ({ p
     await page.setViewportSize({ width, height });
     await expect(drawings).toHaveCount(0);
     await expect(texts).toHaveCount(names + numbers + teams);
+    for (const name of ['Erna', 'Ben', 'Otto', 'Cleo']) {
+      const text = seats.getByText(name, { exact: true });
+      const isWhole = await text.evaluate((element) => element.scrollWidth <= element.clientWidth);
+      if (width > height) expect(isWhole, `${name} at ${width} pixels`).toBe(true);
+    }
     const before = await boxes(texts);
     react();
     await expect(drawings).toHaveCount(5);
