@@ -113,3 +113,16 @@ test('after a round everyone sees the points and the next one begins', async ({ 
   await expect(result).toBeHidden();
   await expect(hand(page)).not.toHaveCount(0);
 });
+
+test('the card that ends the round is seen before the result covers it', async ({ page }) => {
+  await sitDown(page, 'lastCard');
+  await button(page, 'Karte ziehen').click();
+  await tap(page, /König$/);
+  await page.getByLabel('3 mal König').click();
+  await tap(page, /Kreuz 4$/);
+  await button(page, 'Abwerfen').click();
+  await expect(page.getByLabel('Stapel mit 2 Karten, oben Kreuz 4')).toBeInViewport();
+  const result = page.getByRole('dialog', { name: 'Ergebnis der Runde' });
+  expect(await result.isVisible()).toBe(false);
+  await expect(result).toContainText('Du hast ausgemacht');
+});
