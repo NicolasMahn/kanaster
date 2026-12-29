@@ -1,33 +1,24 @@
-import { SmilePlus } from 'lucide-react';
+import { Smile } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { REACTIONS, type Reaction } from '../../shared/protocol';
 import styles from './Reactions.module.css';
 
-/** Null while the player cannot send a reaction. */
-type SendReaction = ((reaction: Reaction) => void) | null;
-
-export function ReactionBubble({ name, reaction }: { name: string; reaction: Reaction }) {
+export function SentReaction({ name, reaction }: { name: string; reaction: Reaction }) {
   return (
-    <span className={styles.bubble} role="img" aria-label={`${name}: ${reaction}`}>
+    <span className={styles.sent} role="img" aria-label={`${name}: ${reaction}`}>
       {reaction}
     </span>
   );
 }
 
-export function ReactionChoices({ react }: { react: SendReaction }) {
-  return (
-    <div className={styles.choices} role="group" aria-label="Emojis">
-      {REACTIONS.map((reaction) => (
-        <button key={reaction} type="button" disabled={!react} onClick={() => react?.(reaction)}>
-          {reaction}
-        </button>
-      ))}
-    </div>
-  );
+interface Props {
+  own: Reaction | undefined;
+  /** Null while the player cannot send a reaction. */
+  react: ((reaction: Reaction) => void) | null;
 }
 
 /** Opens the choices above the button, which then shows what the player has sent. */
-export function ReactionPicker({ own, react }: { own: Reaction | undefined; react: SendReaction }) {
+export function ReactionPicker({ own, react }: Props) {
   const [isOpen, setIsOpen] = useState(false);
   const picker = useRef<HTMLDivElement>(null);
 
@@ -36,8 +27,11 @@ export function ReactionPicker({ own, react }: { own: Reaction | undefined; reac
     const onPointerDown = ({ target }: PointerEvent) => {
       if (!picker.current?.contains(target as Node)) setIsOpen(false);
     };
-    const onKeyDown = ({ key }: KeyboardEvent) => {
-      if (key === 'Escape') setIsOpen(false);
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      // Or a sheet around the choices would close as well.
+      event.preventDefault();
+      setIsOpen(false);
     };
     document.addEventListener('pointerdown', onPointerDown);
     document.addEventListener('keydown', onKeyDown);
@@ -57,19 +51,23 @@ export function ReactionPicker({ own, react }: { own: Reaction | undefined; reac
         aria-expanded={isOpen}
         onClick={() => setIsOpen(!isOpen)}
       >
-        {own ? <span className={styles.bubble}>{own}</span> : <SmilePlus size={24} />}
+        {own ?? <Smile size={20} />}
       </button>
       {isOpen && (
-        <div className={styles.popup}>
-          <ReactionChoices
-            react={
-              react &&
-              ((reaction) => {
-                react(reaction);
+        <div className={styles.choices} role="group" aria-label="Emojis">
+          {REACTIONS.map((reaction) => (
+            <button
+              key={reaction}
+              type="button"
+              disabled={!react}
+              onClick={() => {
+                react?.(reaction);
                 setIsOpen(false);
-              })
-            }
-          />
+              }}
+            >
+              {reaction}
+            </button>
+          ))}
         </div>
       )}
     </div>

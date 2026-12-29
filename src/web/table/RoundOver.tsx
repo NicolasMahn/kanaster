@@ -4,7 +4,7 @@ import type { PlayerMessage, Reaction, RoomView } from '../../shared/protocol';
 import type { Reactions } from '../connection';
 import { Button } from '../ui/Button';
 import { Sheet } from '../ui/Sheet';
-import { ReactionBubble, ReactionChoices } from './Reactions';
+import { ReactionPicker, SentReaction } from './Reactions';
 import { RoundScores, teamName } from './Scores';
 import styles from './sheets.module.css';
 
@@ -36,6 +36,20 @@ export function RoundOver({ room, game, isWaiting, reactions, send, react, onLea
   );
   return (
     <Sheet label="Ergebnis der Runde">
+      {/* The sheet covers the seats, so the names stand here. */}
+      <ul className={styles.reactions} aria-live="polite">
+        {[...reactions]
+          .filter(([seat]) => seat !== room.seat)
+          .map(([seat, { reaction }]) => {
+            const name = room.seats[seat]?.name ?? '';
+            return (
+              <li key={seat}>
+                <span>{name}</span>
+                <SentReaction name={name} reaction={reaction} />
+              </li>
+            );
+          })}
+      </ul>
       <div className={styles.result}>
         <p className={styles.headline}>
           {winner === null
@@ -45,39 +59,25 @@ export function RoundOver({ room, game, isWaiting, reactions, send, react, onLea
               : winnerText(room, game, winner)}
         </p>
         <RoundScores view={game} seats={room.seats} />
-        <div className={styles.reactions}>
-          {/* The sheet covers the seats, so the names stand here. */}
-          <ul aria-live="polite">
-            {[...reactions].map(([seat, shown]) => {
-              const name = room.seats[seat]?.name ?? '';
-              return (
-                <li key={seat}>
-                  {name}
-                  <ReactionBubble name={name} reaction={shown.reaction} />
-                </li>
-              );
-            })}
-          </ul>
-          <ReactionChoices react={react} />
-        </div>
-        {winner === null ? (
-          <Button
-            tone="primary"
-            disabled={isReady || isWaiting}
-            onClick={() => send({ type: 'ready' })}
-          >
-            {isReady
-              ? `Warten auf ${new Intl.ListFormat('de').format(missing)} …`
-              : 'Nächste Runde'}
-          </Button>
-        ) : (
-          <>
+        <div className={styles.next}>
+          {winner === null ? (
+            <Button
+              tone="primary"
+              disabled={isReady || isWaiting}
+              onClick={() => send({ type: 'ready' })}
+            >
+              {isReady
+                ? `Warten auf ${new Intl.ListFormat('de').format(missing)} …`
+                : 'Nächste Runde'}
+            </Button>
+          ) : (
             <Button tone="primary" disabled={isWaiting} onClick={() => send({ type: 'start' })}>
               Noch ein Spiel
             </Button>
-            <Button onClick={onLeave}>Tisch verlassen</Button>
-          </>
-        )}
+          )}
+          <ReactionPicker own={reactions.get(room.seat)?.reaction} react={react} />
+        </div>
+        {winner !== null && <Button onClick={onLeave}>Tisch verlassen</Button>}
       </div>
     </Sheet>
   );

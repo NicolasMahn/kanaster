@@ -1,39 +1,11 @@
-.bubble {
-  display: grid;
-  place-items: center;
-  width: var(--bubble, 38px);
-  height: var(--bubble, 38px);
-  border-radius: 50%;
-  background: var(--paper);
-  box-shadow: var(--shadow-raised);
-  font-size: calc(var(--bubble, 38px) * 0.62);
-  line-height: 1;
-  animation: pop 0.25s ease-out;
-}
-
-.choices {
-  display: grid;
-  grid-template-columns: repeat(8, minmax(0, 48px));
-  justify-content: center;
-}
-
-.popup .choices {
-  grid-template-columns: repeat(4, 48px);
-}
-
-.choices button {
-  height: 48px;
-  border-radius: var(--radius);
-  font-size: 28px;
+.sent,
+.toggle {
+  font-size: 24px;
   line-height: 1;
 }
 
-.choices button:active:not(:disabled) {
-  background: var(--felt-line);
-}
-
-.choices button:disabled {
-  opacity: 0.4;
+.sent {
+  display: block;
 }
 
 .picker {
@@ -48,34 +20,21 @@
   color: var(--text-soft);
 }
 
-.toggle:disabled > svg {
-  opacity: 0.4;
-}
-
-.popup {
+.choices {
   position: absolute;
   /* Above cards that are still travelling. */
   z-index: 8;
   right: 0;
-  bottom: calc(100% + 4px);
+  bottom: 100%;
+  display: grid;
+  grid-template-columns: repeat(4, 44px);
   padding: 4px;
-  border-radius: 18px;
+  border-radius: var(--radius);
   background: var(--felt-raised);
-  box-shadow: var(--shadow-raised);
 }
 
-@keyframes pop {
-  from {
-    transform: scale(0.4);
-  }
-
-  60% {
-    transform: scale(1.15);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .bubble {
-    animation: none;
-  }
+.choices button {
+  height: 44px;
+  font-size: 26px;
+  line-height: 1;
 }

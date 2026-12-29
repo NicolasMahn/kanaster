@@ -6,7 +6,7 @@ import type { SeatView } from '../../shared/protocol';
 import type { Reactions } from '../connection';
 import { CardBack } from './CardFace';
 import { teamTone } from './presentation';
-import { ReactionBubble } from './Reactions';
+import { SentReaction } from './Reactions';
 import styles from './Seats.module.css';
 
 interface Props {
@@ -51,7 +51,7 @@ export function Seats({ view, seats, reactions }: Props) {
               <span>{occupant.name}</span>
             </span>
             <span className={styles.reaction} aria-live="polite">
-              {shown && <ReactionBubble name={occupant.name} reaction={shown.reaction} />}
+              {shown && <SentReaction name={occupant.name} reaction={shown.reaction} />}
             </span>
           </li>
         );

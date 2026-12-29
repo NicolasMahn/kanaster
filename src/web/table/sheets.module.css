@@ -83,24 +83,34 @@
   font-size: 22px;
 }
 
+/* In the empty edge above the headline, so nothing moves when a reaction arrives. */
 .reactions {
-  display: grid;
-}
-
-/* Keeps its height, so nothing jumps under a finger when a reaction arrives. */
-.reactions ul {
+  position: absolute;
+  inset: 2px 16px auto;
   display: flex;
-  flex-wrap: wrap;
   justify-content: center;
-  gap: 4px 14px;
-  min-height: 40px;
-  font-size: 14px;
+  gap: 8px;
+  font-size: 13px;
   font-weight: 650;
   list-style: none;
 }
 
 .reactions li {
   display: flex;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+}
+
+.reactions li > :first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.next {
+  display: grid;
+  grid-template-columns: 1fr 44px;
   align-items: center;
   gap: 6px;
 }
