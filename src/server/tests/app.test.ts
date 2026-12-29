@@ -94,7 +94,7 @@ class Client {
       if (game.status.phase === 'over') {
         if (!ready.includes(seat)) this.send({ type: 'ready' });
       } else if (game.status.turn === seat) {
-        this.send({ type: 'play', action: chooseAction(game, 'normal'), at: moves });
+        this.send({ type: 'play', action: chooseAction(game, 'normal', Math.random), at: moves });
       }
     };
     if (this.room) this.onRoom(this.room);

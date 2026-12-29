@@ -4,6 +4,9 @@ import type { Meld, MeldKind } from './melds';
 import type { TeamResult } from './scoring';
 import type { PlayerCount, Seat, Team } from './tables';
 
+/** Returns a number in [0, 1), like Math.random. */
+export type Random = () => number;
+
 export interface RoundResult {
   /** Who went out, or null when the stock ran out first. */
   wentOut: Seat | null;

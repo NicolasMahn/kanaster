@@ -26,7 +26,7 @@ Where the family's rules say nothing, the usual ones apply: 5000 points to win, 
 | `src/web`    | The React interface. Uses the same rule checks to explain a move before it is made. |
 | `src/shared` | The messages between the two.                                                       |
 
-ESLint enforces these borders. The browser only ever receives what its player may see (`viewFor`), and the bots decide from the same view.
+ESLint enforces these borders. The browser only ever receives what its player may see (`viewFor`), and the bots decide from the same view. ESLint keeps the full game out of `bot.ts`, and a test swaps all hidden cards and expects the same view.
 
 Each table is a small JSON file in `DATA_DIR`, so games survive a restart. Tables nobody used for 14 days are deleted. When the saved shape changes, raise `FORMAT` in `src/server/store.ts`.
 

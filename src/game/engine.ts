@@ -13,7 +13,7 @@ import {
   type Seat,
   type Team,
 } from './tables';
-import type { Action, Game, MeldMove, Round, RuleFault, TableEvent } from './types';
+import type { Action, Game, MeldMove, Random, Round, RuleFault, TableEvent } from './types';
 
 export class RuleError extends Error {
   constructor(readonly fault: RuleFault) {
@@ -21,9 +21,6 @@ export class RuleError extends Error {
     this.name = 'RuleError';
   }
 }
-
-/** Returns a number in [0, 1), like Math.random. */
-export type Random = () => number;
 
 const EVENTS_KEPT = 12;
 

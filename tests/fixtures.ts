@@ -19,7 +19,11 @@ export function gameUntil(
   while (!isReached(game)) {
     const { status } = game.round;
     if (status.phase === 'over') throw new Error(`Seed ${seed} never gets there.`);
-    game = play(game, status.turn, chooseAction(viewFor(game, status.turn), 'hard'));
+    game = play(
+      game,
+      status.turn,
+      chooseAction(viewFor(game, status.turn), 'hard', () => 0),
+    );
   }
   return game;
 }

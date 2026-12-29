@@ -4,7 +4,7 @@ import type { BotLevel } from './levels';
 import { canastaOf, CANASTA_SIZE, isMeldRank, MAX_WILDS, type Meld } from './melds';
 import { arrange, suggestOpening, suggestTake, type Take } from './suggest';
 import { teamOf } from './tables';
-import { ownPosition, type Action, type MeldMove, type PlayerView } from './types';
+import { ownPosition, type Action, type MeldMove, type PlayerView, type Random } from './types';
 
 /** What sets the levels apart. They all see the same and play by the same rules. */
 interface Habits {
@@ -18,6 +18,8 @@ interface Habits {
   riskOfOther: number;
   /** Below zero, black threes go first, to block the pile as early as possible. */
   blackThreeValue: number;
+  /** How far a whim can move the value of a card, so nobody discards like clockwork. */
+  whim: number;
 }
 
 /**
@@ -32,14 +34,16 @@ const HABITS: Record<BotLevel, Habits> = {
     riskOfWanted: 0,
     riskOfOther: 0,
     blackThreeValue: 5,
+    whim: 6,
   },
   normal: {
     smallestPile: 3,
     cardsPerWild: 3,
     pairValue: 4,
-    riskOfWanted: 0,
+    riskOfWanted: 2,
     riskOfOther: 0,
     blackThreeValue: 5,
+    whim: 9,
   },
   hard: {
     smallestPile: 1,
@@ -48,16 +52,17 @@ const HABITS: Record<BotLevel, Habits> = {
     riskOfWanted: 8,
     riskOfOther: 2,
     blackThreeValue: -10,
+    whim: 1,
   },
 };
 
 /** Picks a bot's next move from what a human in its seat would see. */
-export function chooseAction(view: PlayerView, level: BotLevel): Action {
+export function chooseAction(view: PlayerView, level: BotLevel, random: Random): Action {
   const habits = HABITS[level];
   if (view.status.phase === 'draw') return chooseDraw(view, habits);
   const melds = chooseMelds(view);
   if (melds.length > 0) return { type: 'lay', melds: melds.map(toMove) };
-  return { type: 'discard', card: chooseDiscard(view, habits).id };
+  return { type: 'discard', card: chooseDiscard(view, habits, random).id };
 }
 
 function chooseDraw(view: PlayerView, habits: Habits): Action {
@@ -139,9 +144,16 @@ function isUrgent(view: PlayerView): boolean {
   return opponentIsClose || view.stock <= view.players * 2;
 }
 
-function chooseDiscard(view: PlayerView, habits: Habits): Card {
-  const cost = (card: Card) =>
-    valueToKeep(card, view.hand, habits) + riskOfGiving(card, view, habits);
+function chooseDiscard(view: PlayerView, habits: Habits, random: Random): Card {
+  const costs = new Map(
+    view.hand.map((card) => [
+      card,
+      valueToKeep(card, view.hand, habits) +
+        riskOfGiving(card, view, habits) +
+        random() * habits.whim,
+    ]),
+  );
+  const cost = (card: Card) => costs.get(card) ?? 0;
   const [cheapest] = view.hand.toSorted(
     (a, b) => cost(a) - cost(b) || pointsOf([b]) - pointsOf([a]),
   );
@@ -162,7 +174,16 @@ function riskOfGiving(card: Card, view: PlayerView, habits: Habits): number {
     ({ melds }, team) => team !== view.team && melds.some((meld) => meld.kind === card.rank),
   );
   if (view.pile.blocker) return view.pile.size;
-  return view.pile.size * (wanted ? riskOfWanted : riskOfOther);
+  if (wanted) return view.pile.size * riskOfWanted;
+  return nextPlayerDiscarded(card, view) ? 0 : view.pile.size * riskOfOther;
+}
+
+/** Whoever has just thrown a rank away hardly holds a pair of it. */
+function nextPlayerDiscarded({ rank }: Card, view: PlayerView): boolean {
+  const next = (view.seat + 1) % view.players;
+  return view.events.some(
+    (event) => event.type === 'discarded' && event.seat === next && event.card.rank === rank,
+  );
 }
 
 function toMove({ kind, cards }: Meld): MeldMove {

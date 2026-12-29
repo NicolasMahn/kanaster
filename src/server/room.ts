@@ -52,6 +52,9 @@ const BOT_NAMES = ['Erna', 'Kurt', 'Hilde', 'Otto', 'Frieda', 'Emil', 'Lotte'];
 
 const random = () => randomInt(2 ** 32) / 2 ** 32;
 
+/** Bots take a different time for every move, as people do. On average it is the full delay. */
+const hesitation = () => 0.5 + random();
+
 export function newRoomState(code: string, players: PlayerCount): RoomState {
   return {
     code,
@@ -303,13 +306,13 @@ export class Room {
       } catch (error) {
         console.error(`The bot at table ${this.#state.code} failed:`, error);
       }
-    }, this.#options.botDelayMs);
+    }, this.#options.botDelayMs * hesitation());
   }
 
   #moveBot(): void {
     const seat = this.#botToMove();
     if (seat === null || !this.#state.game || !this.isWatched) return;
-    this.#play(seat, chooseAction(viewFor(this.#state.game, seat), this.#state.botLevel));
+    this.#play(seat, chooseAction(viewFor(this.#state.game, seat), this.#state.botLevel, random));
     this.#changed();
   }
 

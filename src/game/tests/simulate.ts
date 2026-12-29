@@ -49,6 +49,7 @@ export function winShare(level: BotLevel, against: BotLevel, deals: number): num
   for (let seed = 1; seed <= deals; seed++) {
     for (const side of [0, 1]) {
       const random = seeded(seed * 7919);
+      const whims = seeded(seed);
       let game = startGame(4, random);
       while (winnerOf(game) === null) {
         const { status } = game.round;
@@ -56,7 +57,7 @@ export function winShare(level: BotLevel, against: BotLevel, deals: number): num
           game = startNextRound(game, random);
         } else {
           const player = status.turn % 2 === side ? level : against;
-          game = play(game, status.turn, chooseAction(viewFor(game, status.turn), player));
+          game = play(game, status.turn, chooseAction(viewFor(game, status.turn), player, whims));
         }
       }
       if (winnerOf(game) === side) won += 1;
@@ -67,8 +68,8 @@ export function winShare(level: BotLevel, against: BotLevel, deals: number): num
 
 /** Plays whole games between bots and checks the table after every single move. */
 export function simulateGames(players: PlayerCount): void {
-  const { rounds, wentOut } = playGames(players, (game, seat) =>
-    play(game, seat, chooseAction(viewFor(game, seat), levelOf(seat))),
+  const { rounds, wentOut } = playGames(players, (game, seat, random) =>
+    play(game, seat, chooseAction(viewFor(game, seat), levelOf(seat), random)),
   );
   assert.ok(wentOut > rounds / 2, `only ${wentOut} of ${rounds} rounds ended by going out`);
 }
@@ -80,7 +81,7 @@ export function simulateGames(players: PlayerCount): void {
 export function simulateClumsyGames(players: PlayerCount): void {
   playGames(players, (game, seat, random) =>
     seat % 2 === 0
-      ? play(game, seat, chooseAction(viewFor(game, seat), levelOf(seat)))
+      ? play(game, seat, chooseAction(viewFor(game, seat), levelOf(seat), random))
       : playClumsily(game, seat, random),
   );
 }

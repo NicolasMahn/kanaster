@@ -284,10 +284,11 @@ test('a move never changes the game it started from', () => {
     }
     return value;
   };
-  let game = frozen(startGame(4, seeded(11)));
+  const random = seeded(11);
+  let game = frozen(startGame(4, random));
   while (game.round.status.phase !== 'over') {
     const { turn } = game.round.status;
-    game = frozen(play(game, turn, chooseAction(viewFor(game, turn), 'normal')));
+    game = frozen(play(game, turn, chooseAction(viewFor(game, turn), 'normal', random)));
   }
   assert.equal(game.results.length, 1);
 });
