@@ -14,10 +14,15 @@ const SHAPES: Record<Suit, string> = {
 const STAR =
   'M12 1.8l3 6.8 7.3.700-5.5 4.9 1.6 7.200L12 17.600l-6.4 3.8 1.6-7.200L1.7 9.3 9 8.600z';
 
+/** Only the shape, 24 units wide, for use inside another drawing. */
+export function SuitShape({ suit, tone = suitTone(suit) }: { suit: Suit; tone?: string }) {
+  return <path d={SHAPES[suit]} fill={tone} />;
+}
+
 export function SuitIcon({ suit }: { suit: Suit }) {
   return (
     <svg viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true">
-      <path d={SHAPES[suit]} fill={suitTone(suit)} />
+      <SuitShape suit={suit} />
     </svg>
   );
 }

@@ -11,7 +11,7 @@ export const TABLES = {
   blocked: 'FFFF',
   joker: 'GGGG',
   roundOver: 'HHHH',
-  emojis: 'QQQQ',
+  choices: 'QQQQ',
   hands: 'JJJJ',
   lostAnswer: 'KKKK',
   lostMove: 'LLLL',
@@ -44,7 +44,7 @@ const GAMES: Record<keyof typeof TABLES, () => Game> = {
   reactions: weakSignal,
   lostReaction: weakSignal,
   roundOver,
-  emojis: roundOver,
+  choices: roundOver,
 };
 
 export function prepareTables(directory: string): void {

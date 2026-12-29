@@ -1,9 +1,3 @@
-.sent,
-.toggle {
-  font-size: 24px;
-  line-height: 1;
-}
-
 .sent {
   display: block;
 }
@@ -17,24 +11,36 @@
   place-items: center;
   width: 44px;
   height: 44px;
+  --reaction: 33px;
   color: var(--text-soft);
 }
 
 .choices {
+  /* Four in a row, also on the narrowest phone. */
+  --choice: min(80px, (100vw - 48px) / 4);
+  --reaction: calc(var(--choice) * 0.75 - 10px);
   position: absolute;
   /* Above cards that are still travelling. */
   z-index: 8;
   right: 0;
   bottom: 100%;
   display: grid;
-  grid-template-columns: repeat(4, 44px);
-  padding: 4px;
+  grid-template-columns: repeat(4, var(--choice));
+  padding: 6px;
   border-radius: var(--radius);
   background: var(--felt-raised);
+  box-shadow: var(--shadow-raised);
 }
 
 .choices button {
-  height: 44px;
-  font-size: 26px;
-  line-height: 1;
+  display: grid;
+  place-items: center;
+  height: calc(var(--choice) * 0.75);
+}
+
+/* On a phone on its side the others would disappear behind three rows. */
+@media (max-height: 480px) and (min-width: 560px) {
+  .choices {
+    grid-template-columns: repeat(6, var(--choice));
+  }
 }

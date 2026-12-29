@@ -310,20 +310,20 @@ test('a reaction reaches everybody at the table, and nobody at another one', asy
   const { seat } = sender.room;
 
   // Whoever claims to sit elsewhere is still shown at their own seat.
-  const forged = { type: 'react', reaction: '👏', seat: (seat + 1) % 3, code: elsewhere.code };
+  const forged = { type: 'react', reaction: 'haha', seat: (seat + 1) % 3, code: elsewhere.code };
   sender.send(forged as ClientMessage);
   await Promise.all(clients.map((client) => client.when(({ reactions }) => reactions.length > 0)));
-  for (const client of clients) assert.deepEqual(client.reactions, [[seat, '👏']]);
+  for (const client of clients) assert.deepEqual(client.reactions, [[seat, 'haha']]);
   assert.deepEqual(
     clients.map(({ room }) => room),
     before,
   );
 
   // The first thing the other table ever sees is its own reaction.
-  elsewhere.clients[second]?.send({ type: 'react', reaction: '🎉' });
+  elsewhere.clients[second]?.send({ type: 'react', reaction: 'canasta' });
   for (const client of elsewhere.clients) {
     await client.when(({ reactions }) => reactions.length > 0);
-    assert.deepEqual(client.reactions, [[second, '🎉']]);
+    assert.deepEqual(client.reactions, [[second, 'canasta']]);
   }
 });
 
@@ -331,26 +331,26 @@ test('reactions in quick succession are dropped, for each player separately', as
   const { code, tokens, clients } = await open(3, 'Anna', 'Ben');
   const [anna, ben] = clients;
   assert.ok(anna && ben);
-  for (let count = 0; count < 20; count++) anna.send({ type: 'react', reaction: '😂' });
+  for (let count = 0; count < 20; count++) anna.send({ type: 'react', reaction: 'grrr' });
   await ben.when(({ reactions }) => reactions.length > 0);
   const secondTab = new Client(code, tokens[first] ?? '');
   await secondTab.when(({ room }) => room !== null);
-  secondTab.send({ type: 'react', reaction: '😂' });
+  secondTab.send({ type: 'react', reaction: 'grrr' });
   // The answer shows that everything before it has been dealt with.
   for (const flooding of [anna, secondTab]) {
     const { answers } = flooding;
     flooding.send({ type: 'botLevel', level: 'hard' });
     await flooding.when((client) => client.answers > answers);
   }
-  ben.send({ type: 'react', reaction: '😮' });
+  ben.send({ type: 'react', reaction: 'hey' });
   await anna.when(({ reactions }) => reactions.length > 1);
   assert.deepEqual(anna.reactions, [
-    [first, '😂'],
-    [second, '😮'],
+    [first, 'grrr'],
+    [second, 'hey'],
   ]);
 
   await new Promise((resolve) => setTimeout(resolve, 2100));
-  secondTab.send({ type: 'react', reaction: '👍' });
+  secondTab.send({ type: 'react', reaction: 'strong' });
   await ben.when(({ reactions }) => reactions.length > 2);
 });
 
@@ -360,14 +360,14 @@ test('whoever comes back does not get the reactions they missed', async () => {
   assert.ok(anna && ben);
   await ben.close();
   await anna.when(({ room }) => room?.seats[second]?.connected === false);
-  anna.send({ type: 'react', reaction: '😢' });
+  anna.send({ type: 'react', reaction: 'ohNo' });
   await anna.when(({ reactions }) => reactions.length > 0);
 
   const back = new Client(code, tokens[second] ?? '');
   await back.when(({ room }) => room !== null);
-  back.send({ type: 'react', reaction: '👍' });
+  back.send({ type: 'react', reaction: 'strong' });
   await back.when(({ reactions }) => reactions.length > 0);
-  assert.deepEqual(back.reactions, [[second, '👍']]);
+  assert.deepEqual(back.reactions, [[second, 'strong']]);
 });
 
 test('after a reconnect only the new connection reacts, until it is gone', async () => {
@@ -379,22 +379,22 @@ test('after a reconnect only the new connection reacts, until it is gone', async
 
   // The late reaction must neither show up nor use up the pause of the new connection.
   const { answers } = old;
-  old.send({ type: 'react', reaction: '😢' });
+  old.send({ type: 'react', reaction: 'ohNo' });
   old.send({ type: 'botLevel', level: 'hard' });
   await old.when((client) => client.answers > answers);
-  current.send({ type: 'react', reaction: '🎉' });
+  current.send({ type: 'react', reaction: 'canasta' });
   await ben.when(({ reactions }) => reactions.length > 0);
-  assert.deepEqual(ben.reactions, [[first, '🎉']]);
+  assert.deepEqual(ben.reactions, [[first, 'canasta']]);
 
   // With a second tab closed, the first one works again.
   await current.close();
   await new Promise((resolve) => setTimeout(resolve, 2100));
-  old.send({ type: 'react', reaction: '👍' });
+  old.send({ type: 'react', reaction: 'strong' });
   await ben.when(({ reactions }) => reactions.length > 1);
-  assert.deepEqual(ben.reactions.at(-1), [first, '👍']);
+  assert.deepEqual(ben.reactions.at(-1), [first, 'strong']);
 });
 
-test('only the emojis on offer are passed on', async () => {
+test('only the reactions on offer are passed on', async () => {
   const { clients } = await open(3, 'Anna', 'Ben');
   const [anna, ben] = clients;
   assert.ok(anna && ben);

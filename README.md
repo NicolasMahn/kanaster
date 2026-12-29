@@ -32,7 +32,7 @@ Each table is a small JSON file in `DATA_DIR`, so games survive a restart. Table
 
 Phones lose their signal, often without noticing. So the page (`src/web/connection.ts`) treats silence as a lost connection, reconnects, and sends again whatever the server has not answered. Every move names the state it was made in, so the server never counts one twice. The others see somebody as gone only after five seconds.
 
-Reactions (the emojis) are the exception. They pass through the server to whoever is connected right now, and are neither answered, repeated nor saved.
+Reactions (the cards that pull faces) are the exception. They pass through the server to whoever is connected right now, and are neither answered, repeated nor saved. They are drawn in `src/web/table/ReactionArt.tsx`, in the colours of the theme, so they look the same on every phone. A new one needs an entry there and in `REACTIONS`.
 
 ## Working on it
 
