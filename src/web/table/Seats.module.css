@@ -47,7 +47,6 @@
   line-height: 1.2;
   text-align: center;
   translate: -50%;
-  transition: translate 0.15s;
   animation: pop 0.25s ease-out;
 }
 

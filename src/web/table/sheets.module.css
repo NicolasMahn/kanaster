@@ -110,10 +110,6 @@
   background: var(--felt-deep);
 }
 
-.reactions li > :last-child {
-  flex: none;
-}
-
 .reactions li > :first-child {
   overflow: hidden;
   text-overflow: ellipsis;
