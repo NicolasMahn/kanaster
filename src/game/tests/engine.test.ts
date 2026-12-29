@@ -10,7 +10,8 @@ import {
   startNextRound,
   winnerOf,
 } from '../engine';
-import { arrange } from '../suggest';
+import { arrange, suggestOpening, suggestTake } from '../suggest';
+import { layingFault, pileOf, takingFault } from '../legality';
 import { TABLES, type PlayerCount } from '../tables';
 import { ids, seeded, table } from './testing';
 import type { Action, Game, RuleFault } from '../types';
@@ -85,6 +86,24 @@ describe('taking the open pile', () => {
       first?.cards.map((card) => card.rank),
       ['Q', 'Q', 'joker'],
     );
+  });
+
+  test('two of three matching cards are suggested when the third has to stay', () => {
+    const game = table({ hands: ['K K K'], pile: 'J K', melds: [['A A A']] });
+    const take = suggestTake(positionOf(game, 0), pileOf(game.round.pile));
+    assert.equal(take?.use.length, 2);
+  });
+
+  test('the cards of a suggestion take the pile when they are selected', () => {
+    const game = table({ hands: ['8 8 4 4 4 2 2 2 2 5 6'], pile: 'J 8' });
+    const position = { ...positionOf(game, 0), openingMinimum: 120 };
+    const pile = pileOf(game.round.pile);
+    const take = suggestTake(position, pile);
+    assert.ok(take);
+    const selected = [...take.use, ...take.extra.flatMap((meld) => meld.cards)];
+    const [first, ...extra] = arrange(selected, [], pile.top);
+    const use = first?.cards.filter((card) => card !== pile.top) ?? [];
+    assert.equal(takingFault(position, pile, use, extra), null);
   });
 
   test('one matching card without a joker is not enough', () => {
@@ -175,6 +194,12 @@ describe('melds', () => {
   test('hold at most three jokers', () => {
     const game = drawn('2 2 5 6 7', ['Q Q * *']);
     refuses(game, lay(game, 'Q', '2 2'), 'tooManyWilds');
+  });
+
+  test('of jokers alone are suggested when nothing else opens', () => {
+    const position = positionOf(table({ hands: ['2 2 2 5 6'] }), 0);
+    const melds = suggestOpening(position);
+    assert.ok(melds && layingFault(position, melds) === null);
   });
 
   test('of jokers alone are allowed', () => {

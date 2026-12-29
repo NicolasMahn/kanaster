@@ -222,6 +222,22 @@ test('a late second tap on ready does not count for the next round', async () =>
   assert.deepEqual(anna.room?.ready, []);
 });
 
+test('sitting down and starting twice does no harm', async () => {
+  const { clients } = await open(3, 'Anna', 'Ben');
+  const [anna] = clients;
+  assert.ok(anna);
+  anna.send({ type: 'sit', seat: 2 });
+  anna.send({ type: 'sit', seat: 2 });
+  anna.send({ type: 'start' });
+  await anna.when(({ room }) => room?.game != null);
+  const hand = anna.room?.game?.hand;
+  const answers = anna.answers;
+  anna.send({ type: 'start' });
+  await waitFor(() => anna.answers > answers || anna.refusals.length > 0);
+  assert.deepEqual(anna.refusals, []);
+  assert.deepEqual(anna.room?.game?.hand, hand);
+});
+
 test('a move that arrives twice counts once', async () => {
   const { clients } = await open(3, 'Anna', 'Ben', 'Cleo');
   clients[first]?.send({ type: 'start' });
@@ -259,6 +275,22 @@ test('nobody notices a player whose connection comes back at once', async () => 
 
   await back.close();
   await anna.when(({ room }) => room?.seats[second]?.connected === false);
+});
+
+test('a second interruption gets its full time', async () => {
+  await app.close();
+  await start({ graceMs: 400 });
+  const { code, tokens, clients } = await open(3, 'Anna', 'Ben');
+  const [anna, ben] = clients;
+  assert.ok(anna && ben);
+  await ben.close();
+  const back = new Client(code, tokens[second] ?? '');
+  await back.when(({ room }) => room !== null);
+  await new Promise((resolve) => setTimeout(resolve, 250));
+  await back.close();
+  const since = Date.now();
+  await anna.when(({ room }) => room?.seats[second]?.connected === false);
+  assert.ok(Date.now() - since > 300, 'the timer of the first interruption counted');
 });
 
 test('asking twice for a seat gives the same one', async () => {

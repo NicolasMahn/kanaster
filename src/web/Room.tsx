@@ -17,13 +17,18 @@ export function Room({ code, token, onLeave, onUnknown }: Props) {
   const state = useSyncExternalStore(connection.subscribe, connection.current);
   const { room, status } = state;
 
+  const [isLeaving, setIsLeaving] = useState(false);
+  const isGone = status === 'unknown';
+
+  // The seat is forgotten only once the server has freed it, or nobody could take it again.
   useEffect(() => {
-    if (status === 'unknown') onUnknown();
-  }, [status, onUnknown]);
+    if (isLeaving && (isGone || !state.isWaiting)) onLeave();
+    else if (isGone) onUnknown();
+  }, [isLeaving, isGone, state.isWaiting, onLeave, onUnknown]);
 
   const leave = () => {
     connection.send({ type: 'leave' });
-    onLeave();
+    setIsLeaving(true);
   };
 
   return (

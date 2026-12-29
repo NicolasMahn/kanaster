@@ -115,16 +115,21 @@ export class Room {
     if (occupant?.kind !== 'human') return null;
 
     occupant.standIn = false;
-    this.#connections.set(token, (this.#connections.get(token) ?? new Set()).add(send));
+    // A new set for every return, so a timer from an earlier interruption does not count for it.
+    const current = this.#connections.get(token);
+    const sends = current?.size ? current : new Set<Send>();
+    this.#connections.set(token, sends.add(send));
     this.#changed();
     return () => {
-      this.#connections.get(token)?.delete(send);
-      setTimeout(() => this.#missIfGone(token), this.#options.graceMs);
+      sends.delete(send);
+      if (sends.size === 0) {
+        setTimeout(() => this.#missIfGone(token, sends), this.#options.graceMs);
+      }
     };
   }
 
-  #missIfGone(token: string): void {
-    if (this.#isClosed || this.#connections.get(token)?.size !== 0) return;
+  #missIfGone(token: string, sends: Set<Send>): void {
+    if (this.#isClosed || this.#connections.get(token) !== sends) return;
     this.#connections.delete(token);
     this.#continueIfReady();
     this.#changed();
@@ -136,9 +141,12 @@ export class Room {
     if (seat === null) return;
     switch (message.type) {
       case 'sit':
+        if (message.seat === seat) return;
         this.#sit(seat, message.seat);
         break;
       case 'start':
+        // Two people may tap at once, or the page asks again because the answer got lost.
+        if (this.#isPlaying()) return;
         this.#start();
         break;
       case 'play':
@@ -180,8 +188,7 @@ export class Room {
   }
 
   #start(): void {
-    const { game, players, seats } = this.#state;
-    if (game && winnerOf(game) === null) throw new RoomError('gameRunning');
+    const { players, seats } = this.#state;
     const taken = new Set(seats.map((occupant) => occupant?.name));
     const names = BOT_NAMES.filter((name) => !taken.has(name));
     this.#state.seats = seats.map(
@@ -209,6 +216,11 @@ export class Room {
     if (isMissing) return;
     this.#state.game = startNextRound(game, random);
     this.#state.ready = [];
+  }
+
+  #isPlaying(): boolean {
+    const { game } = this.#state;
+    return game !== null && winnerOf(game) === null;
   }
 
   #awaitsNextRound(): boolean {

@@ -20,7 +20,14 @@ export function suggestTake(position: Position, pile: Pile): Take | null {
 
   const matching = position.hand.filter((card) => card.rank === top.rank);
   const wild = cheapestFirst(position.hand.filter(isWild))[0];
-  const use = matching.length >= 2 || !wild ? matching : [...matching, wild];
+  if (matching.length < 2) return wild ? takeWith([...matching, wild], position, pile) : null;
+  // All matching cards may leave too few in the hand.
+  return takeWith(matching, position, pile) ?? takeWith(matching.slice(0, 2), position, pile);
+}
+
+function takeWith(use: Card[], position: Position, pile: Pile): Take | null {
+  const { top } = pile;
+  if (!top || !isMeldRank(top.rank)) return null;
 
   const start: Meld = { kind: top.rank, cards: [...use, top] };
   const isOpen = position.melds.length > 0;
@@ -64,9 +71,8 @@ function raiseTo(target: number, start: Meld | null, hand: readonly Card[]): Mel
   }
   while (!isEnough()) {
     const host = melds.find((meld) => meld.cards.filter(isWild).length < MAX_WILDS);
-    const wild = wilds.pop();
-    if (!host || !wild) break;
-    host.cards.push(wild);
+    if (!host || wilds.length === 0) break;
+    host.cards.push(...wilds.splice(-1));
   }
   if (melds.length === 0 && wilds.length >= 3) melds.push({ kind: 'wild', cards: wilds });
   return melds;
@@ -74,7 +80,7 @@ function raiseTo(target: number, start: Meld | null, hand: readonly Card[]): Mel
 
 /**
  * Sorts selected cards into melds. Natural cards go by rank. Wild cards first complete the melds
- * that are too small without them, the rest joins the largest one. `top` is the pile's top card
+ * that are too small without them, the rest joins the largest ones with room. `top` is the pile's top card
  * when the player is about to take it. Laid melds do not help with that, so its group has to be
  * complete on its own.
  */
@@ -88,19 +94,25 @@ export function arrange(
   const groups = groupByKind(top ? [top, ...naturals] : naturals);
   if (groups.length === 0) return wilds.length > 0 ? [{ kind: 'wild', cards: wilds }] : [];
 
-  const sizeOf = (group: Draft) =>
-    group.cards.length + (melds.find((meld) => meld.kind === group.kind)?.cards.length ?? 0);
+  const withLaid = ({ kind, cards }: Draft) => [
+    ...cards,
+    ...(melds.find((meld) => meld.kind === kind)?.cards ?? []),
+  ];
+  const sizeOf = (group: Draft) => withLaid(group).length;
+  const wildsIn = (group: Draft) => withLaid(group).filter(isWild).length;
 
   for (const group of groups) {
     if (group.kind === '3') continue;
     const size = () => (group.kind === top?.rank ? group.cards.length : sizeOf(group));
     while (size() < 3 && wilds.length > 0) group.cards.push(...wilds.splice(0, 1));
   }
-  const largest = groups
-    .filter((group) => group.kind !== '3')
-    .sort((a, b) => sizeOf(b) - sizeOf(a))[0];
+  const hosts = groups.filter((group) => group.kind !== '3').sort((a, b) => sizeOf(b) - sizeOf(a));
+  for (const host of hosts) {
+    const room = Math.max(0, MAX_WILDS - wildsIn(host));
+    host.cards.push(...wilds.splice(0, room));
+  }
   if (wilds.length > 0) {
-    if (largest) largest.cards.push(...wilds);
+    if (hosts[0]) hosts[0].cards.push(...wilds);
     else groups.push({ kind: 'wild', cards: wilds });
   }
   return groups;

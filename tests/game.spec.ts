@@ -106,6 +106,9 @@ test('after a round everyone sees the points and the next one begins', async ({ 
   await sitDown(page, 'roundOver');
   const result = page.getByRole('dialog', { name: 'Ergebnis der Runde' });
   await expect(result.getByRole('row', { name: /^Gesamt/ })).toBeVisible();
+  // The second one closes a dialog in Chromium, and without the result nobody can go on.
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
   await result.getByRole('button', { name: 'Nächste Runde' }).click();
   await expect(result).toBeHidden();
   await expect(hand(page)).not.toHaveCount(0);

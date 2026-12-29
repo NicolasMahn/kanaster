@@ -74,3 +74,22 @@ test('an invitation opened without a network waits instead of calling the table 
   await page.unroute('**/api/rooms/*');
   await expect(page.getByText('Nicolas wartet auf dich.')).toBeVisible();
 });
+
+test('leaving without a connection frees the seat once the line is back', async ({ page }) => {
+  const line = await weakLine(page);
+  await sitDown(page, 'leaving');
+  line.sends = false;
+  await page.clock.fastForward(8000);
+  await page.clock.fastForward(5000);
+  await page.getByRole('button', { name: 'Punkte und Regeln' }).click();
+  await page.getByRole('button', { name: 'Tisch verlassen' }).click();
+  await page
+    .getByRole('dialog', { name: 'Tisch verlassen' })
+    .getByRole('button', { name: 'Tisch verlassen' })
+    .click();
+  await expect(notice(page)).toHaveText(/vorgemerkt/);
+
+  line.sends = true;
+  await page.clock.fastForward(10_000);
+  await expect(page.getByRole('button', { name: 'Tisch eröffnen' })).toBeVisible();
+});

@@ -26,6 +26,12 @@ export function Sheet({ label, onClose, children }: Props) {
         event.preventDefault();
         onClose?.();
       }}
+      // Browsers close a dialog on the second Escape or Back, whatever onCancel says.
+      onClose={() => {
+        if (dialog.current?.open) return;
+        if (onClose) onClose();
+        else dialog.current?.showModal();
+      }}
       onClick={(event) => {
         if (event.target === dialog.current) onClose?.();
       }}

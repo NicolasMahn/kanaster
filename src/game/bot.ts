@@ -1,7 +1,7 @@
 import { isBlackThree, isWild, pointsOf, type Card } from './cards';
 import { layingFault, type Position } from './legality';
 import type { BotLevel } from './levels';
-import { canastaOf, CANASTA_SIZE, isMeldRank, MAX_WILDS, type Meld } from './melds';
+import { canastaOf, CANASTA_SIZE, isMeldRank, MAX_WILDS, withAdded, type Meld } from './melds';
 import { arrange, suggestOpening, suggestTake, type Take } from './suggest';
 import { teamOf } from './tables';
 import { ownPosition, type Action, type MeldMove, type PlayerView, type Random } from './types';
@@ -88,12 +88,18 @@ function chooseMelds(view: PlayerView): Meld[] {
   if (everything) return everything;
   if (position.melds.length === 0) return suggestOpening(position) ?? [];
 
-  const accepted: Meld[] = [];
-  const candidates = [...naturalMelds(position), ...wildCards(position, isUrgent(view))];
-  for (const candidate of candidates) {
-    if (!layingFault(position, [...accepted, candidate])) accepted.push(candidate);
-  }
-  return accepted;
+  const naturals = acceptable(position, [], naturalMelds(position));
+  const melds = withAdded(position.melds, naturals);
+  return acceptable(position, naturals, wildCards({ ...position, melds }, isUrgent(view)));
+}
+
+/** Adds the candidates that the rules allow on top of what is already accepted. */
+function acceptable(position: Position, accepted: Meld[], candidates: Meld[]): Meld[] {
+  return candidates.reduce(
+    (melds, candidate) =>
+      layingFault(position, [...melds, candidate]) ? melds : [...melds, candidate],
+    accepted,
+  );
 }
 
 /** All cards at once, keeping one to discard if that is what it takes. */

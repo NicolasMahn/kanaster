@@ -76,3 +76,14 @@ describe('discarding', () => {
     assert.deepEqual(discards(game, 'hard'), ids(game, 0, '5'));
   });
 });
+
+test('bots leave a canasta pure when their natural cards complete it', () => {
+  const game = table({ hands: ['K K 2 2 4 5 6 7'], melds: [['K K K K K']] });
+  game.round.status = { phase: 'play', turn: 0 };
+  const action = chooseAction(viewFor(game, 0), 'hard', seeded(1));
+  assert.ok(action.type === 'lay');
+  assert.deepEqual(
+    action.melds.flatMap((meld) => meld.cards),
+    ids(game, 0, 'K K'),
+  );
+});
