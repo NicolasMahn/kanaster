@@ -74,7 +74,7 @@ test('a link to a table that is gone leads to a new one', async ({ page }) => {
   await page.goto(`/${BROWSERS.chromium}ZZZZ`);
   await expect(page.getByText('gibt es nicht mehr.')).toBeVisible();
   await page.getByRole('button', { name: 'Eigenen Tisch eröffnen' }).click();
-  await expect(page.getByRole('button', { name: 'Tisch eröffnen' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Tisch eröffnen', exact: true })).toBeVisible();
 });
 
 test('the rules can be read at the table', async ({ page }) => {

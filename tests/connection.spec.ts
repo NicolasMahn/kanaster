@@ -6,9 +6,11 @@ const notice = (page: Page) => page.getByText(/^(Keine|Langsame) Verbindung/);
 
 /** A line that can lose messages while both ends still believe it is open, as in a tunnel. */
 async function weakLine(page: Page) {
-  const line = { sends: true, receives: true };
+  const line = { sends: true, receives: true, connections: 0, close: () => Promise.resolve() };
   await page.routeWebSocket(/\/live$/, (socket) => {
     const server = socket.connectToServer();
+    line.connections++;
+    line.close = () => socket.close();
     socket.onMessage((message) => line.sends && server.send(message));
     server.onMessage((message) => line.receives && socket.send(message));
   });
@@ -58,6 +60,16 @@ test('a connection that dies in silence is noticed without a tap', async ({ page
   await page.clock.fastForward(10_000);
   await expect(notice(page)).toBeHidden();
   await expect(dock(page)).toBeVisible();
+});
+
+test('a table whose connection was closed comes back by itself', async ({ page }) => {
+  const line = await weakLine(page);
+  await sitDown(page, 'closed');
+  await line.close();
+  await expect.poll(() => line.connections).toBe(2);
+
+  await button(page, 'Karte ziehen').click();
+  await expect(hand(page)).toHaveCount(6);
 });
 
 test('a reaction that got lost does not turn up later', async ({ page }) => {
