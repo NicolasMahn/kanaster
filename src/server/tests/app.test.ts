@@ -43,6 +43,8 @@ afterEach(async () => {
   rmSync(directory, { recursive: true });
 });
 
+// The caller names the shape it expects.
+// eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters
 async function post<T>(path: string, body: unknown): Promise<{ status: number; body: T }> {
   const response = await fetch(address + path, {
     method: 'POST',
@@ -258,7 +260,7 @@ test('a move that arrives twice counts once', async () => {
   await waitFor(() => player.answers + player.refusals.length === answers + 2);
   assert.deepEqual(player.refusals, []);
   assert.equal(player.room.moves, moves + 1);
-  assert.ok((player.room.game?.stock ?? 0) < game.stock);
+  assert.ok(player.room.game.stock < game.stock);
 });
 
 test('nobody notices a player whose connection comes back at once', async () => {

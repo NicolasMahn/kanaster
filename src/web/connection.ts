@@ -136,9 +136,15 @@ export class RoomConnection {
     socket.onclose = ({ code }) => {
       if (this.#socket !== socket) return;
       this.#drop();
-      if (code === CLOSE_UNKNOWN) return this.#update({ status: 'unknown' });
+      if (code === CLOSE_UNKNOWN) {
+        this.#update({ status: 'unknown' });
+        return;
+      }
       // The server is newer than this page.
-      if (code === CLOSE_NOT_UNDERSTOOD) return window.location.reload();
+      if (code === CLOSE_NOT_UNDERSTOOD) {
+        window.location.reload();
+        return;
+      }
       this.#update({ status: 'connecting' });
       const delay = RETRY_MS[Math.min(this.#retries++, RETRY_MS.length - 1)];
       this.#retryTimer = window.setTimeout(() => this.#connect(), delay);

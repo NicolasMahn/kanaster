@@ -1,5 +1,6 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import { button, dock, hand, hint, sitDown } from './pages';
+import { test } from './test';
 
 const notice = (page: Page) => page.getByText(/^(Keine|Langsame) Verbindung/);
 
