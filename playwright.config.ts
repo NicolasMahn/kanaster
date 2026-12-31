@@ -7,8 +7,9 @@ export default defineConfig({
   fullyParallel: true,
   // CI has two cores, and a browser that has to share one is too slow to test.
   workers: process.env.CI ? 2 : 4,
-  timeout: 20_000,
-  expect: { timeout: 4000 },
+  // GitHub's machines are sometimes four times slower than usual.
+  timeout: process.env.CI ? 60_000 : 20_000,
+  expect: { timeout: process.env.CI ? 15_000 : 4000 },
   forbidOnly: Boolean(process.env.CI),
   use: { baseURL: `http://127.0.0.1:${PORT}`, trace: 'retain-on-failure' },
   projects: [
@@ -17,8 +18,11 @@ export default defineConfig({
     ...(process.env.CI ? [{ name: 'webkit', use: { ...devices['iPhone 14'] } }] : []),
   ],
   webServer: {
-    command: 'npx tsx tests/server.ts',
+    command: 'node --import tsx tests/server.ts',
     url: `http://127.0.0.1:${PORT}/api/health`,
     env: { PORT: String(PORT) },
+    // Killed, the server could not write down which code it ran. It gets the signal only once,
+    // because the command above starts it without a process in between.
+    gracefulShutdown: { signal: 'SIGTERM', timeout: 5000 },
   },
 });

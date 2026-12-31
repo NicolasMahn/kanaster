@@ -1,5 +1,6 @@
-import { expect, test, type Browser, type Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import { BROWSERS, TABLES } from './tables';
+import { test } from './test';
 
 export const dock = (page: Page) => page.getByRole('region', { name: 'Deine Karten' });
 /** The cards that are not selected. */
@@ -17,11 +18,13 @@ export async function sitDown(page: Page, name: keyof typeof TABLES) {
   await expect(dock(page)).toBeVisible();
 }
 
-/** Opens a second browser with the same kind of phone and takes the seat of the first bot. */
-export async function joinAs(name: string, page: Page, browser: Browser): Promise<Page> {
-  const { viewport, userAgent, hasTouch, isMobile } = test.info().project.use;
-  const context = await browser.newContext({ viewport, userAgent, hasTouch, isMobile });
-  const friend = await context.newPage();
+/** Opens the page of a second person, who takes the seat of the first bot. */
+export async function joinAs(
+  name: string,
+  page: Page,
+  openFriend: () => Promise<Page>,
+): Promise<Page> {
+  const friend = await openFriend();
   await friend.goto(page.url());
   await friend.getByLabel('Dein Name').fill(name);
   await friend.getByRole('button', { name: 'Mitspielen' }).click();

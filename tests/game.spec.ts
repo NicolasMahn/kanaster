@@ -1,6 +1,8 @@
-import { expect, test, type Locator } from '@playwright/test';
+import { expect, type Locator } from '@playwright/test';
 import { REACTIONS } from '../src/shared/protocol';
 import { button, dock, hand, hint, joinAs, sitDown, tap } from './pages';
+import { BROWSERS } from './tables';
+import { test } from './test';
 
 const ON_ITS_SIDE = { width: 740, height: 360 };
 const SMALL_ON_ITS_SIDE = { width: 568, height: 320 };
@@ -14,14 +16,14 @@ const overlap = (a: DOMRect, b: DOMRect) =>
 
 test('friends meet at a table by link and keep their seats after a reload', async ({
   page,
-  browser,
+  openFriend,
 }) => {
   await page.goto('/');
   await page.getByLabel('Dein Name').fill('Nicolas');
   await page.getByRole('button', { name: 'Tisch eröffnen' }).click();
   await expect(page.getByText('Nicolas (du)')).toBeVisible();
 
-  const friend = await joinAs('Ben', page, browser);
+  const friend = await joinAs('Ben', page, openFriend);
   await expect(page.getByText('Ben')).toBeVisible();
 
   // Ben moves to the other free seat, which makes them partners.
@@ -41,6 +43,46 @@ test('friends meet at a table by link and keep their seats after a reload', asyn
   await friend.close();
   await page.getByRole('button', { name: 'Bot spielen lassen' }).click();
   await expect(page.getByText('Ben ist nicht verbunden.')).toBeHidden();
+});
+
+for (const canShare of [true, false]) {
+  test(`the lobby lets you invite friends (share dialog: ${canShare})`, async ({ page }) => {
+    // Neither the dialog nor the clipboard of the device can be read in every browser.
+    await page.addInitScript((canShare) => {
+      const keep = (text: string) => {
+        document.documentElement.dataset.invitation = text;
+        return Promise.resolve();
+      };
+      Object.defineProperty(navigator, 'share', {
+        value: canShare ? ({ url = '' }: ShareData) => keep(url) : undefined,
+      });
+      Object.defineProperty(navigator, 'clipboard', { value: { writeText: keep } });
+    }, canShare);
+    await page.goto('/');
+    await page.getByLabel('Dein Name').fill('Nicolas');
+    await page.getByRole('button', { name: 'Tisch eröffnen' }).click();
+
+    await page.getByRole('button', { name: 'Link verschicken' }).click();
+    await expect(page.locator('html')).toHaveAttribute('data-invitation', page.url());
+    await expect(page.getByRole('button', { name: 'Link kopiert' })).toBeVisible({
+      visible: !canShare,
+    });
+  });
+}
+
+test('a link to a table that is gone leads to a new one', async ({ page }) => {
+  await page.goto(`/${BROWSERS.chromium}ZZZZ`);
+  await expect(page.getByText('gibt es nicht mehr.')).toBeVisible();
+  await page.getByRole('button', { name: 'Eigenen Tisch eröffnen' }).click();
+  await expect(page.getByRole('button', { name: 'Tisch eröffnen', exact: true })).toBeVisible();
+});
+
+test('the rules can be read at the table', async ({ page }) => {
+  await sitDown(page, 'opening');
+  await page.getByRole('button', { name: 'Punkte und Regeln' }).click();
+  await page.getByRole('button', { name: 'Regeln', exact: true }).click();
+  const rules = page.getByRole('dialog', { name: 'Regeln', exact: true });
+  await expect(rules).toContainText('Sieben gleiche sind ein Kanaster.');
 });
 
 test('the first melds need 50 points, and the table says how many are missing', async ({
@@ -107,9 +149,9 @@ test('tapping a meld says where the joker goes', async ({ page }) => {
   await expect(page.getByLabel('3 mal Dame')).toBeVisible();
 });
 
-test('two players react to each other, whoever has the turn', async ({ page, browser }) => {
+test('two players react to each other, whoever has the turn', async ({ page, openFriend }) => {
   await sitDown(page, 'reactions');
-  const friend = await joinAs('Mia', page, browser);
+  const friend = await joinAs('Mia', page, openFriend);
   await expect(hint(friend)).toHaveText('Nicolas ist dran');
 
   await button(friend, 'Reagieren').click();
@@ -218,7 +260,7 @@ test('the reactions close without sending, and leave the result open', async ({ 
 
 test('after a round everyone sees the points and the next one begins', async ({
   page,
-  browser,
+  openFriend,
 }) => {
   // The result is taller than this and opens scrolled down to its button.
   await page.setViewportSize(ON_ITS_SIDE);
@@ -229,7 +271,7 @@ test('after a round everyone sees the points and the next one begins', async ({
   await page.keyboard.press('Escape');
   await page.keyboard.press('Escape');
 
-  const friend = await joinAs('Mia', page, browser);
+  const friend = await joinAs('Mia', page, openFriend);
   const theirs = friend.getByRole('dialog', { name: 'Ergebnis der Runde' });
   await theirs.getByRole('button', { name: 'Reagieren' }).click();
   await theirs.getByRole('button', { name: 'Kanaster!' }).click();

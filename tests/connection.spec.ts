@@ -1,13 +1,23 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
+import { CLOSE_NOT_UNDERSTOOD, CLOSE_UNKNOWN } from '../src/shared/protocol';
 import { button, dock, hand, hint, sitDown } from './pages';
+import { test } from './test';
 
 const notice = (page: Page) => page.getByText(/^(Keine|Langsame) Verbindung/);
 
 /** A line that can lose messages while both ends still believe it is open, as in a tunnel. */
 async function weakLine(page: Page) {
-  const line = { sends: true, receives: true };
+  const line = {
+    sends: true,
+    receives: true,
+    connections: 0,
+    close: (code?: number): Promise<void> =>
+      Promise.reject(new Error(`Nothing is connected that could close with ${code}.`)),
+  };
   await page.routeWebSocket(/\/live$/, (socket) => {
     const server = socket.connectToServer();
+    line.connections++;
+    line.close = (code) => socket.close({ code });
     socket.onMessage((message) => line.sends && server.send(message));
     server.onMessage((message) => line.receives && socket.send(message));
   });
@@ -56,6 +66,33 @@ test('a connection that dies in silence is noticed without a tap', async ({ page
   line.sends = true;
   await page.clock.fastForward(10_000);
   await expect(notice(page)).toBeHidden();
+  await expect(dock(page)).toBeVisible();
+});
+
+test('a table whose connection was closed comes back by itself', async ({ page }) => {
+  const line = await weakLine(page);
+  await sitDown(page, 'closed');
+  await line.close();
+  await expect.poll(() => line.connections).toBe(2);
+
+  await button(page, 'Karte ziehen').click();
+  await expect(hand(page)).toHaveCount(6);
+});
+
+test('a player whose seat the server no longer knows can take a new one', async ({ page }) => {
+  const line = await weakLine(page);
+  await sitDown(page, 'closed');
+  await line.close(CLOSE_UNKNOWN);
+  await expect(page.getByLabel('Dein Name')).toBeVisible();
+  await expect(dock(page)).toBeHidden();
+});
+
+test('a page older than the server loads the new one', async ({ page }) => {
+  const line = await weakLine(page);
+  await sitDown(page, 'closed');
+  const loaded = page.waitForEvent('load');
+  await line.close(CLOSE_NOT_UNDERSTOOD);
+  await loaded;
   await expect(dock(page)).toBeVisible();
 });
 

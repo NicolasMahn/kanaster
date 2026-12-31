@@ -45,6 +45,7 @@ const NOTHING: ReadonlySet<number> = new Set();
 /** With more melds than this on the table, a phone needs smaller cards. */
 const CROWDED_MELDS = 12;
 
+// eslint-disable-next-line complexity
 export function Table({ room, game, refusal, isWaiting, reactions, send, react, onLeave }: Props) {
   const [chosen, setChosen] = useState(NOTHING);
   const [sheet, setSheet] = useState<'menu' | 'rules' | 'leave' | null>(null);
@@ -57,7 +58,8 @@ export function Table({ room, game, refusal, isWaiting, reactions, send, react, 
 
   useEffect(() => {
     document.title = isTurn ? 'Du bist dran! · Kanaster' : 'Kanaster';
-    // Browsers refuse to vibrate, loudly, before the first tap.
+    // Browsers refuse to vibrate, loudly, before the first tap. Safari cannot vibrate at all.
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
     if (isTurn && navigator.userActivation?.hasBeenActive) navigator.vibrate?.(60);
   }, [isTurn]);
 
